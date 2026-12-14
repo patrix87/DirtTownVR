@@ -297,6 +297,11 @@ static void coupleStep() {
         }
         return;
     }
+    if (!allowed && std::fabs(g_cplI[0]) < kTurnGoneRad && std::fabs(g_cplI[1]) < kTurnGoneRad) {
+        // Direct control: nothing to inject, but the trace still records the cab lock and the game camera.
+        const float none[2] = {0.0f, 0.0f};
+        coupleTrace(headYaw, headPitch, none, none, g_cplI, dobs, real);
+    }
     if (g_kY == 0.0f || g_kP == 0.0f) {
         return;
     }
