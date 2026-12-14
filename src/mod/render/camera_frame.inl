@@ -86,6 +86,25 @@ static void detectVehicle(const float *f) {
     }
 }
 
+// The camera mode from the game's near plane: f[27] is 1 / near, 3.33 on foot and in a vehicle's chase camera, 20 in
+// the cockpit. In the cockpit the game takes the chase camera's near plane for moments (the stick's camera recenter,
+// hard bumps); the cab tracking reset and the rotation lock let go, and the view snapped to the game's bouncing seat
+// camera. While the cab lock still sees its reference part within reach of the camera, the camera is in the cab,
+// whatever its near plane. A real switch to the chase camera puts it metres away.
+static int cameraMode(const float *block) {
+    constexpr std::size_t kInvNearAt = 27;  // 1 / near: the inverse projection's element in the block
+    constexpr float kChaseInvNear = 6.0f;   // below: near plane over 0.17 m
+    constexpr float kMidInvNear = 15.0f;
+    constexpr float kCabReachM = 2.5f;  // the reference part is 0.7 to 1.5 m from the eye in the cab
+    const int byNear = block[kInvNearAt] < kChaseInvNear ? 0 : (block[kInvNearAt] < kMidInvNear ? 1 : 2);
+    if (byNear == 2 || g_cplMode != 2 || !g_inVeh || !g_lockUse) {
+        return byNear;
+    }
+    const float *ref = g_refPrev.t;  // camera-relative, world axes, metres
+    const float distance = std::sqrt(ref[0] * ref[0] + ref[1] * ref[1] + ref[2] * ref[2]);
+    return distance < kCabReachM ? 2 : byNear;
+}
+
 // How far does the game camera swing sideways when the injected yaw turns it? (orbit radius around a pivot straight
 // ahead of the camera)
 static void learnOrbitRadius(const float *f) {

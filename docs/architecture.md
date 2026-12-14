@@ -80,9 +80,10 @@ The headset therefore paces the game. `xrWaitFrame` blocks inside the game's sub
 
 The game draws vehicle parts as rigid instances. `labSample`, `partFeed` and `labFrame` find the rigid draws near the
 camera, group the ones that move together (`CabMember`, the "cab"), and solve the cab's pose every frame
-(`cabNowSolve`). The cockpit position lock pins the eye to the cab. The rotation lock takes the view rotation from the
-cab. The level view (`cab_level_view`) keeps only the game camera's heading and levels the view against the cab's own up
-axis, so the view still tilts with the vehicle.
+(`cabNowSolve`). It runs in the cockpit camera mode (`cameraMode`: the game's 0.05 m near plane, kept while the
+reference part stays within reach of the camera). The cockpit position lock pins the eye to the cab. The rotation lock
+takes the view rotation from the cab. The level view (`cab_level_view`) keeps only the game camera's heading and levels
+the view against the cab's own up axis, so the view still tilts with the vehicle.
 
 ## Threads
 

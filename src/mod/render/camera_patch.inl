@@ -280,7 +280,7 @@ static bool patchCameraBlockXR(float *f, int eye, bool patchCamPos) {
             }
         }
         g_cplNew = true;
-        g_cplMode = f[27] < 6.0f ? 0 : (f[27] < 15.0f ? 1 : 2);
+        g_cplMode = cameraMode(f);
         g_camF27 = f[27];
     }
     if (eye == 0) {

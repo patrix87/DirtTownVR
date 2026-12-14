@@ -185,7 +185,7 @@
 2 readability-function-cognitive-complexity src/mod/render/camera_patch.inl
 2 readability-function-size src/mod/render/camera_patch.inl
 49 readability-identifier-length src/mod/render/camera_patch.inl
-23 readability-magic-numbers src/mod/render/camera_patch.inl
+19 readability-magic-numbers src/mod/render/camera_patch.inl
 13 readability-identifier-length src/mod/render/camera_setup.inl
 19 readability-magic-numbers src/mod/render/camera_setup.inl
 10 cert-err33-c src/mod/render/capture.inl

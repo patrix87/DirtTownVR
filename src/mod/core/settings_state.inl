@@ -280,8 +280,8 @@ static bool g_cplRecal = false;  // panel: redo the mouse sensitivity calibratio
 static float g_fpOverS = 0.0f;   // g_fpOver as shown: eased every frame (g_fpOver itself only changes every 3rd frame,
                                  // which made the view step)
 static float g_fpOver = 0.0f;    // first person: extra pitch (rad, up positive) beyond the game's own pitch limit
-static int g_cplMode = 0;        // 0 = on foot / close chase camera, 1 = mid, 2 = far chase
-static float g_modeK[3][2];      // adaptive sensitivity per camera mode (0 = unset: use the calibrated value)
+static int g_cplMode = 0;    // camera mode (cameraMode): 0 = on foot or a vehicle's chase camera, 1 = mid, 2 = cockpit
+static float g_modeK[3][2];  // adaptive sensitivity per camera mode (0 = unset: use the calibrated value)
 static double g_modeSxy[3][2], g_modeSxx[3][2];
 static int g_modeBlk[3];
 static float g_blkPx[2], g_blkObs[2];
