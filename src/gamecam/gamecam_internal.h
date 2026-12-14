@@ -47,9 +47,9 @@ const unsigned char *lockedCamera();  // nullptr until a candidate has followed 
 void dropLock(const char *why);
 void logTracking(const Observed &seen);
 
-// culling_write.cpp: the culling FOV written into the locked camera (game thread)
-void updateCulling(const Observed &seen, const EyeViews &eyes, bool vrActive);
-void writeCulling();
+// camera_write.cpp: the culling FOV and the direction written into the locked camera (game thread)
+void updateWrites(const Observed &seen, const EyeViews &eyes, bool vrActive);
+void writeCamera();
 
 // memory_scan.cpp: the background search (its own thread)
 bool startMemoryScan(std::uint32_t scanNumber);  // false when a search is running or the thread did not start

@@ -84,4 +84,46 @@ inline std::size_t findCandidates(const unsigned char *data, std::size_t size, c
     return count;
 }
 
+// The game camera's rotation from its yaw and pitch (it has no roll): view <- world, row-major, rows right, up, back.
+// forward = (sin yaw cos pitch, sin pitch, -cos yaw cos pitch), right = (cos yaw, 0, sin yaw), up = back x right.
+inline void viewFromAngles(float yawRad, float pitchRad, float (&view)[kMatrixFloats]) {
+    const float cosYaw = std::cos(yawRad);
+    const float sinYaw = std::sin(yawRad);
+    const float cosPitch = std::cos(pitchRad);
+    const float sinPitch = std::sin(pitchRad);
+    const float rows[kMatrixFloats] = {
+        cosYaw,           0.0f, sinYaw, -sinYaw * sinPitch, cosPitch, cosYaw * sinPitch, -sinYaw * cosPitch, -sinPitch,
+        cosYaw * cosPitch};
+    std::memcpy(view, rows, sizeof rows);
+}
+
+// The largest difference between two rotations, element by element.
+inline float rotationDifference(const float (&first)[kMatrixFloats], const float (&second)[kMatrixFloats]) {
+    float largest = 0.0f;
+    for (std::size_t i = 0; i < kMatrixFloats; i++) {
+        largest = std::fmax(largest, std::fabs(first[i] - second[i]));
+    }
+    return largest;
+}
+
+// Yaw and pitch (radians, the game's convention) of the direction between the two eyes: the mean of their forward
+// axes. The eyes of a headset look the same way, so the mean is never near zero; eye 0 is used if it is.
+inline void centreAngles(const EyeViews &eyes, float &yawRad, float &pitchRad) {
+    constexpr std::size_t kBackRow = 6;  // view[6..8]: the back axis in world
+    constexpr float kMinLength = 0.1f;
+    float forward[3] = {0.0f, 0.0f, 0.0f};
+    for (std::size_t j = 0; j < 3; j++) {
+        forward[j] = -(eyes.view[0][kBackRow + j] + eyes.view[1][kBackRow + j]);
+    }
+    float length = std::sqrt(forward[0] * forward[0] + forward[1] * forward[1] + forward[2] * forward[2]);
+    if (length < kMinLength) {
+        for (std::size_t j = 0; j < 3; j++) {
+            forward[j] = -eyes.view[0][kBackRow + j];
+        }
+        length = 1.0f;
+    }
+    yawRad = std::atan2(forward[0], -forward[2]);
+    pitchRad = std::asin(std::fmax(-1.0f, std::fmin(1.0f, forward[1] / length)));
+}
+
 }  // namespace gamecam

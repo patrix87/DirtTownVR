@@ -121,28 +121,10 @@ constexpr float kEyeTan = 1.0f;  // a 90 deg eye
 constexpr float kTiltRad = 0.3f;
 constexpr float kQuarterTurnRad = gamecam::kPiRad / 2.0f;
 
-// view <- world for a camera pitched up by pitchRad and turned by yawRad (rows right, up, back)
-void cameraView(float yawRad, float pitchRad, float (&view)[gamecam::kMatrixFloats]) {
-    const float cosYaw = std::cos(yawRad);
-    const float sinYaw = std::sin(yawRad);
-    const float cosPitch = std::cos(pitchRad);
-    const float sinPitch = std::sin(pitchRad);
-    const float rows[gamecam::kMatrixFloats] = {cosYaw,
-                                                0.0f,
-                                                sinYaw,  // right
-                                                -sinYaw * sinPitch,
-                                                cosPitch,
-                                                cosYaw * sinPitch,  // up
-                                                -sinYaw * cosPitch,
-                                                -sinPitch,
-                                                cosYaw * cosPitch};  // back
-    std::memcpy(view, rows, sizeof rows);
-}
-
 gamecam::EyeViews eyesLooking(float yawRad, float pitchRad) {
     gamecam::EyeViews eyes{};
     for (std::size_t eye = 0; eye < 2; eye++) {
-        cameraView(yawRad, pitchRad, eyes.view[eye]);
+        gamecam::viewFromAngles(yawRad, pitchRad, eyes.view[eye]);
         eyes.tanH[eye] = kEyeTan;
         eyes.tanV[eye] = kEyeTan;
     }
@@ -153,14 +135,14 @@ gamecam::EyeViews eyesLooking(float yawRad, float pitchRad) {
 
 TEST(gamecam_culling_covers_eyes_looking_along_the_camera) {
     float game[gamecam::kMatrixFloats] = {};
-    cameraView(0.0f, 0.0f, game);
+    gamecam::viewFromAngles(0.0f, 0.0f, game);
     const float expected = 2.0f * std::atan(kEyeTan) * gamecam::kDegPerRad + gamecam::kCullingMarginDeg;
     CHECK_NEAR(gamecam::cullingFovDeg(game, eyesLooking(0.0f, 0.0f), kAspect), expected, 1e-3);
 }
 
 TEST(gamecam_culling_widens_for_eyes_looking_up) {
     float game[gamecam::kMatrixFloats] = {};
-    cameraView(0.0f, 0.0f, game);
+    gamecam::viewFromAngles(0.0f, 0.0f, game);
     const float level = gamecam::cullingFovDeg(game, eyesLooking(0.0f, 0.0f), kAspect);
     const float tilted = gamecam::cullingFovDeg(game, eyesLooking(0.0f, kTiltRad), kAspect);
     CHECK(tilted > level);
@@ -168,15 +150,56 @@ TEST(gamecam_culling_widens_for_eyes_looking_up) {
 
 TEST(gamecam_culling_gives_up_on_eyes_looking_sideways) {
     float game[gamecam::kMatrixFloats] = {};
-    cameraView(0.0f, 0.0f, game);
+    gamecam::viewFromAngles(0.0f, 0.0f, game);
     CHECK(gamecam::cullingFovDeg(game, eyesLooking(kQuarterTurnRad, 0.0f), kAspect) == gamecam::kMaxCullingFovDeg);
 }
 
 TEST(gamecam_culling_uses_the_aspect_for_wide_eyes) {
     float game[gamecam::kMatrixFloats] = {};
-    cameraView(0.0f, 0.0f, game);
+    gamecam::viewFromAngles(0.0f, 0.0f, game);
     gamecam::EyeViews eyes = eyesLooking(0.0f, 0.0f);
     eyes.tanH[0] = kAspect * kEyeTan * 2.0f;  // twice as wide as the game's frustum at the eye's vertical extent
     const float expected = 2.0f * std::atan(2.0f * kEyeTan) * gamecam::kDegPerRad + gamecam::kCullingMarginDeg;
     CHECK_NEAR(gamecam::cullingFovDeg(game, eyes, kAspect), expected, 1e-3);
+}
+
+TEST(gamecam_view_from_angles_matches_the_block_convention) {
+    float view[gamecam::kMatrixFloats] = {};
+    gamecam::viewFromAngles(kCamYaw, kCamPitch, view);
+    std::vector<float> block(kBlockFloats, 0.0f);
+    for (std::size_t row = 0; row < 3; row++) {
+        for (std::size_t col = 0; col < 3; col++) {
+            block[gamecam::kBlockViewRotation + col * gamecam::kBlockColumn + row] = view[row * 3 + col];
+        }
+    }
+    const Observed seen = gamecam::observe(block.data());
+    CHECK_NEAR(seen.yawRad, kCamYaw, kTolerance);
+    CHECK_NEAR(seen.pitchRad, kCamPitch, kTolerance);
+    CHECK(gamecam::rotationDifference(view, seen.view) == 0.0f);
+    // up = back x right, a right-handed camera
+    const float crossX = view[7] * view[2] - view[8] * view[1];
+    CHECK_NEAR(crossX, view[3], kTolerance);
+}
+
+TEST(gamecam_centre_of_the_eyes) {
+    gamecam::EyeViews eyes = eyesLooking(0.0f, 0.0f);
+    gamecam::viewFromAngles(kTiltRad, kCamPitch, eyes.view[0]);
+    gamecam::viewFromAngles(-kTiltRad, kCamPitch, eyes.view[1]);
+    float yaw = 1.0f;
+    float pitch = 0.0f;
+    gamecam::centreAngles(eyes, yaw, pitch);
+    CHECK_NEAR(yaw, 0.0f, kTolerance);
+    // the mean of two forward axes turned apart is shorter horizontally, so it points a little steeper
+    const float expectedPitch = std::atan2(std::sin(kCamPitch), std::cos(kTiltRad) * std::cos(kCamPitch));
+    CHECK_NEAR(pitch, expectedPitch, kTolerance);
+}
+
+TEST(gamecam_rotation_difference) {
+    float first[gamecam::kMatrixFloats] = {};
+    float second[gamecam::kMatrixFloats] = {};
+    gamecam::viewFromAngles(kCamYaw, kCamPitch, first);
+    gamecam::viewFromAngles(kCamYaw, kCamPitch, second);
+    CHECK(gamecam::rotationDifference(first, second) == 0.0f);
+    gamecam::viewFromAngles(kCamYaw + kTiltRad, kCamPitch, second);
+    CHECK(gamecam::rotationDifference(first, second) > kTightRad);
 }

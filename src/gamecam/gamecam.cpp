@@ -159,7 +159,7 @@ void onCameraBlock(const Observed &seen, const EyeViews &eyes, bool vrActive) {
     }
     noteCameraKind(probe, seen);
     trackCandidates(seen);
-    updateCulling(seen, eyes, vrActive);
+    updateWrites(seen, eyes, vrActive);
     if (lockedCamera() == nullptr) {
         maybeScanStack(probe, seen);
     }
@@ -171,7 +171,7 @@ void onCameraBlock(const Observed &seen, const EyeViews &eyes, bool vrActive) {
 }
 
 void beforeRender() {
-    writeCulling();
+    writeCamera();
 }
 
 }  // namespace gamecam

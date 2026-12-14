@@ -1,4 +1,5 @@
-// gamecam.h - the game's own camera, found in its memory: tracking it, and widening the field of view it culls with.
+// gamecam.h - the game's own camera, found in its memory: the mod widens the field of view it culls with and points it
+// where the headset looks.
 #pragma once
 #include <cmath>
 #include <cstddef>
@@ -38,8 +39,17 @@ void setLogger(void (*sink)(const char *));
 // headset view is shown (not flat mode); the game's own FOV is put back when it is not.
 void onCameraBlock(const Observed &seen, const EyeViews &eyes, bool vrActive);
 
-// Game thread, from the SDL calls that start a frame's rendering: writes the culling FOV into the game's camera.
+// Game thread, from the SDL calls that start a frame's rendering: writes into the game's camera.
 void beforeRender();
+
+// True while the mod points the game camera where the headset looks (direct control). The head-coupled camera's mouse
+// injection is not needed then, and the mouse and stick turn only the game's own direction, the base of the view.
+bool directControl();
+
+// Game thread, for a camera block (as uploaded, before the mod changes it): when it shows the direction the mod wrote,
+// the game's own rotation, which the block would have held otherwise (view <- world, rows right, up, back). False for
+// blocks of other cameras and when no direction was written.
+bool gameRotation(const Observed &block, float (&view)[kMatrixFloats]);
 
 constexpr float kPiRad = 3.14159265358979f;
 

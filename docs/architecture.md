@@ -69,7 +69,9 @@ The headset therefore paces the game. `xrWaitFrame` blocks inside the game's sub
   it (`ev` scaled by world scale).
 - Rendering uses a symmetric frustum per eye (`tanH` / `tanV`, the larger tangent of each side). With "Match headset
   projection" on (`match_headset_fov`), it uses the runtime's asymmetric tangents instead (`frustumParams`).
-- The game culls with its own camera. The *head-coupled camera* (`coupleStep`) feeds small mouse movements into the game
+- The game culls with its own camera. With direct control (`src/gamecam`) the mod writes the headset's direction and a
+  wide enough FOV into that camera before the game renders. Without it (the camera was not found), the *head-coupled
+  camera* (`coupleStep`) feeds small mouse movements into the game
   (`H_SDL_GetRelativeMouseState`, `H_SDL_PollEvent`) so the game camera follows the head and culls what you see. That
   injected turn is then removed again from the view.
 - Matrices in the mod are row-major 3x3 (`m3mul`, `m3tr`). Quaternions are x, y, z, w.
@@ -167,30 +169,39 @@ Local files and internet radio behind `music.h` (`namespace music`). Commands go
 ### `src/gamecam`: the game's own camera
 
 The game culls with its own camera (55 degrees vertical on foot, 80 in the cockpit), so what lies outside it went
-missing at the edges of the headset view. This module finds the camera struct the game renders with in its memory and
-widens its field of view to cover both eyes. The struct layout (position as four doubles, then yaw, pitch, FOV, near
-and far) comes from the dirttown-vr-mod project, which hooked the game's renderer at fixed code signatures; this module
-looks for the data by its values instead, so it does not depend on the game build. It lives on the game thread's
-stack, in the main loop, and is rebuilt every frame.
+missing at the edges of the headset view, and wherever the game camera pointed elsewhere than the headset (the mouse,
+the stick, the head coupling's lag). This module finds the camera struct the game renders with in its memory, widens
+its field of view to cover both eyes and, once that has proved to work, points it where the headset looks (direct
+control). The head-coupled camera's mouse injection is then off; it remains the fallback when the camera is not found.
+The struct layout (position as four doubles, then yaw, pitch, FOV, near and far) comes from the dirttown-vr-mod
+project, which hooked the game's renderer at fixed code signatures; this module looks for the data by its values
+instead, so it does not depend on the game build. It lives on the game thread's stack, in the main loop, and is rebuilt
+every frame.
 
 - `patchCameraBlockXR` hands it every frame's game camera and the eyes as last rendered (`followGameCamera`).
 - A background search of writable memory finds candidates; the one that has followed the camera while it turned is
   locked onto (`tracking.cpp`).
 - The SDL calls that start a frame's rendering (`H_SDL_AcquireGPUCommandBuffer`, `H_SDL_WaitAndAcquireGPUSwapchainTexture`)
-  write the culling FOV (`gamecam::beforeRender`), after checking the struct still holds this frame's camera. The next
-  camera block shows whether the game rendered with it; if it mostly did not, the module stops writing. Nothing is
-  written in flat mode, and the game's own FOV is put back when the headset view goes away.
+  write into it (`gamecam::beforeRender`), after checking the struct still holds this frame's camera. The next camera
+  block shows whether the game rendered with what was written; if it mostly did not, the module stops writing. Nothing
+  is written in flat mode, and the game's own FOV is put back when the headset view goes away.
+- First only the culling FOV is written. Direct control starts when, over 300 frames, the writes reached the game, the
+  game rebuilt its camera every frame (so a written direction never feeds back into its own), and its rotation matched
+  its yaw and pitch exactly. Then the struct gets the direction of the headset view (between the eyes, as last
+  rendered) and the FOV for it. The game's own direction, read just before the write, is the base of the view:
+  `restoreGameRotation` puts it back into each camera block that shows the written direction, so the mouse and stick
+  turn the view as a body turn and the rest of the mod works as before.
 - Everything it finds and does is logged as `gamecam:` lines in `vrprobe.log`.
 
 | File | What |
 | --- | --- |
 | `gamecam.h` | the public API: the observed camera and eyes, `onCameraBlock`, `beforeRender`, `observe` |
 | `gamecam_internal.h` | what the files share: a candidate, the game image, the functions of each file |
-| `camera_match.h` | the struct layout and the tests a candidate must pass (unit tested) |
+| `camera_match.h` | the struct layout, the tests a candidate must pass, rotations from yaw and pitch (unit tested) |
 | `culling.h` | the FOV that contains both eyes' frusta, seen from the game camera (unit tested) |
 | `gamecam.cpp` | the public API, the schedule (when to search), reading the struct, the log |
 | `tracking.cpp` | following the candidates, locking onto the live camera, dropping the lock |
-| `culling_write.cpp` | writing the culling FOV, checking it reached the game, putting the game's own FOV back |
+| `camera_write.cpp` | writing the culling FOV and the direction, checking they reached the game, direct control |
 | `memory_scan.cpp` | the background search of the game's writable memory |
 | `stack_scan.cpp` | the struct on the game thread's stack, and the game functions on the call chain of the camera upload |
 

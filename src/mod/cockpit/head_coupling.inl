@@ -219,12 +219,11 @@ static void coupleStep() {
             return;
         }
     }
-    // Head coupling only where the game camera is rigidly tied to what the player looks from: first person and the
-    // vehicle / cab cameras. The on-foot chase camera orbits the character, so injected rotation would slide the view
-    // there.
-    const bool allowed = true;  // first person, cab, vehicle chase and on-foot third person (the camera swing is
-                                // compensated in patchCameraBlockXR)
-    const bool want = (g_couple && allowed) || g_fpAct || g_cplRecal;
+    // Head coupling in every camera (first person, cab, vehicle chase and on-foot third person; the camera swing is
+    // compensated in patchCameraBlockXR), unless the mod points the game camera at the headset view directly
+    // (src/gamecam). Then nothing is injected, and a turn injected before is wound back.
+    const bool allowed = !gamecam::directControl();
+    const bool want = allowed && (g_couple || g_fpAct || g_cplRecal);
     if (g_couple && g_cplCal < 0 && g_kY != 0.0f) {
         g_cplObsSum[0] += dobs[0] - curK(0) * real[0];
         g_cplObsSum[1] += dobs[1] - curK(1) * real[1];

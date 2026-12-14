@@ -136,11 +136,14 @@ missing. Press INSTALL AND UPDATE in the launcher again.
   head or the vehicle bounces.
 - **Cab rotation lock** (default on): in the cockpit the view rotation is taken from the cab itself, not from the game
   camera, so the cab stays fixed around you and head coupling errors cannot turn the world.
-- **Head-coupled camera:** the mod feeds small mouse movements to the game so the game's own camera follows your head.
-  This keeps the game's culling (what it draws) matching where you look, so objects do not pop out. It calibrates the
-  mouse sensitivity the first time (about a second of wobble, keep the mouse still). Default: horizontal only.
-- The game's camera field of view also matters for culling. Set the game's own FOV slider as wide as it goes (the game
-  maximum is 110).
+- **Game camera control:** the game only draws what its own camera sees. About 15 seconds into play the mod finds
+  that camera in the game's memory, widens its field of view to cover the whole headset view, and then points it
+  where you look. The mouse and the right stick then turn your view as a body turn, and the game's button prompts stay
+  on your controller. The log says `gamecam: direct control on` when this works.
+- **Head-coupled camera:** the fallback for when the mod cannot find the game's camera (a game update can cause that).
+  It feeds small mouse movements to the game so the game's own camera follows your head. It calibrates the mouse
+  sensitivity the first time (about a second of wobble, keep the mouse still). Default: horizontal only. With it, set
+  the game's own FOV slider as wide as it goes (the game maximum is 110).
 
 ### Mouse block while driving
 
@@ -335,8 +338,8 @@ To reset everything, delete `vrprobe.ini`.
 
 ## 9. Known limits and tips
 
-- **Culling:** the game decides what to draw with its own camera. The head-coupled camera and a wide game FOV (up to
-  110) keep that closest to what you see.
+- **Culling:** the game decides what to draw with its own camera. Game camera control points it where you look with
+  a field of view that covers the headset; the game draws more than on a monitor, which costs some frame time.
 - **GPU load:** both eyes are rendered every frame. If the frame rate is low, lower the game's resolution or the render
   scale, or switch "Both eyes every frame" off (alternate-eye mode).
 - **Third person:** works for viewing, but SimHub motion is held there. Head coupling and the cab lock apply in the
@@ -354,7 +357,7 @@ To reset everything, delete `vrprobe.ini`.
 | Buttons do not register | The log lists `joysticks found`: is your device there? Press 5 on the binding row and then the button. |
 | Mouse does not move the view | "Mouse block while driving" on? Press F1 again. It only blocks in the cockpit view. |
 | SimHub shows no game or data | Output on in the SimHub tab? `simhub` folder next to `vrprobe.dll`, SimHub restarted, UDP port 30777 free. |
-| Objects pop out when turning your head | Head-coupled camera on, game FOV slider high, recalibrate the mouse sensitivity (Comfort tab). |
+| Objects pop out when turning your head | Look for `gamecam: direct control on` in `vrprobe.log`. Without it the head-coupled camera is used: keep it on, set the game FOV slider high, recalibrate the mouse sensitivity (Comfort tab). |
 | My saves are gone after installing the mod | They are not deleted. Versions before v0.9.90 put a `steam_appid.txt` in the game folder, and with it the game keeps its saves in `<game folder>\out\home\<Steam id>\saves` instead of `%APPDATA%\Dirt Town\<Steam id>\saves`. Update to v0.9.90 or later and press INSTALL AND UPDATE (it removes the file), or delete `steam_appid.txt` and `vrprobe_appid.created` from the game folder yourself. Saves made while the file was there stay in the `out\home` folder; copy them across by hand if you want them (back up the normal saves folder first). |
 | Wrong vehicle in SimHub | Choose the vehicle by hand in the SimHub tab. Send `vrprobe.log` if detection fails. |
 

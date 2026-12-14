@@ -213,6 +213,21 @@ static void followGameCamera(const float *block) {
     gamecam::onCameraBlock(seen, eyes, g_xrOk && !g_flat && !g_flatOnly);
 }
 
+// With direct control the block shows the direction the mod wrote into the game camera, where the headset looks.
+// Everything below builds the view on the game's own direction (which the mouse and stick turn), so that goes back in.
+// The view-projection (f[0..15]) stays as the game made it: the per-draw blocks were built with it.
+static void restoreGameRotation(float *block) {
+    float view[gamecam::kMatrixFloats];
+    if (!gamecam::gameRotation(gamecam::observe(block), view)) {
+        return;
+    }
+    for (std::size_t row = 0; row < 3; row++) {
+        for (std::size_t col = 0; col < 3; col++) {
+            block[gamecam::kBlockViewRotation + gamecam::kBlockColumn * col + row] = view[row * 3 + col];
+        }
+    }
+}
+
 // OpenXR mode: rebuild the whole camera from the headset pose.
 //   V_eye = Q^T * V_game, eye offset in view space e (recentered head frame), M' = P_sym * [V_eye | -Q^T e].
 // P_sym is the same reversed-Z infinite projection the game uses (near kept), with the headset's symmetric frustum.
@@ -226,6 +241,10 @@ static bool patchCameraBlockXR(float *f, int eye, bool patchCamPos) {
     if (!isCameraBlock(f)) {
         return false;
     }
+    if (eye == 0) {
+        followGameCamera(f);  // the block as the game rendered with it
+    }
+    restoreGameRotation(f);
     const XrEyeData &xe = g_xe[eye];
     g_obsF5 = f[5];
     g_obsF0 = f[0];
@@ -263,7 +282,6 @@ static bool patchCameraBlockXR(float *f, int eye, bool patchCamPos) {
         g_cplNew = true;
         g_cplMode = f[27] < 6.0f ? 0 : (f[27] < 15.0f ? 1 : 2);
         g_camF27 = f[27];
-        followGameCamera(f);
     }
     if (eye == 0) {
         for (int j = 0; j < 3; j++) {
