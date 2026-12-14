@@ -113,6 +113,8 @@ static void coupleTrace(float hy, float hp, const float tgt[2], const float pxo[
     }
 }
 
+constexpr float kTurnGoneRad = 0.003f;  // an injected turn this small is wound back (0.17 deg)
+
 static void coupleStep() {
     {  // mouse smoothing: release a share of the collected mouse counts each frame (fractions carry over, nothing is
        // lost)
@@ -184,22 +186,7 @@ static void coupleStep() {
     if (g_kRescale > 0) {
         g_kRescale--;
     }
-    {
-        static int lastJ = 0;
-        if ((g_frame % 600) == 0 && g_camJumpN != lastJ) {
-            logf("cab lock: game camera jumped against the cab in %d frames so far (measured cab pose used there)",
-                 g_camJumpN);
-            lastJ = g_camJumpN;
-        }
-        static int lastRL = -1;
-        if (static_cast<int>(g_rotLockOn) != lastRL) {
-            lastRL = static_cast<int>(g_rotLockOn);
-            logf("cab rotation lock: %s (frame %llu)",
-                 g_rotLockOn ? "ACTIVE, view rotation from the cab part"
-                             : "not acting, view rotation from the game camera",
-                 static_cast<unsigned long long>(g_frame));
-        }
-    }
+    logCabLockState();
     {  // menu open: leave the mouse alone (injected motion would push the menu cursor around). The camera keeps its
        // rotation, the view stays correct.
         static bool wasMenu = false;
@@ -313,7 +300,7 @@ static void coupleStep() {
     if (g_kY == 0.0f || g_kP == 0.0f) {
         return;
     }
-    if (!want && std::fabs(g_cplI[0]) < 0.003f && std::fabs(g_cplI[1]) < 0.003f) {
+    if (!want && std::fabs(g_cplI[0]) < kTurnGoneRad && std::fabs(g_cplI[1]) < kTurnGoneRad) {
         g_cplI[0] = g_cplI[1] = 0;
         g_fpOver = 0.0f;
         return;
@@ -401,7 +388,7 @@ static void coupleStep() {
     const float Ibefore[2] = {g_cplI[0], g_cplI[1]};
     float tgtT[2] = {0, 0};
     float pxT[2] = {0, 0};
-    if (g_couple || std::fabs(g_cplI[0]) >= 0.003f || std::fabs(g_cplI[1]) >= 0.003f) {
+    if (g_couple || std::fabs(g_cplI[0]) >= kTurnGoneRad || std::fabs(g_cplI[1]) >= kTurnGoneRad) {
         const float dz = g_cplDead * static_cast<float>(kPi / 180.0);
         auto const zone = [dz](float h) {
             return h > dz ? h - dz : (h < -dz ? h + dz : 0.0f);

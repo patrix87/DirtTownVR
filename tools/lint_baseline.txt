@@ -82,11 +82,11 @@
 51 readability-identifier-length src/mod/cockpit/cab_tracking.inl
 49 readability-magic-numbers src/mod/cockpit/cab_tracking.inl
 9 cert-err33-c src/mod/cockpit/head_coupling.inl
-440 file-lines src/mod/cockpit/head_coupling.inl
+427 file-lines src/mod/cockpit/head_coupling.inl
 2 readability-function-cognitive-complexity src/mod/cockpit/head_coupling.inl
 2 readability-function-size src/mod/cockpit/head_coupling.inl
 50 readability-identifier-length src/mod/cockpit/head_coupling.inl
-57 readability-magic-numbers src/mod/cockpit/head_coupling.inl
+52 readability-magic-numbers src/mod/cockpit/head_coupling.inl
 4 bugprone-signed-bitwise src/mod/core/frame_end.inl
 2 cert-err33-c src/mod/core/frame_end.inl
 2 readability-function-cognitive-complexity src/mod/core/frame_end.inl

@@ -300,3 +300,22 @@ static void labFrame() {
     }
     cabLockOutput();
 }
+
+// The cab lock's state in the log: how often the game camera jumped against the cab (every 600 frames, when it changed)
+// and when the rotation lock starts or stops acting. Once per frame.
+static void logCabLockState() {
+    constexpr unsigned long long kJumpLogFrames = 600;
+    static int loggedJumps = 0;
+    if ((g_frame % kJumpLogFrames) == 0 && g_camJumpN != loggedJumps) {
+        logf("cab lock: game camera jumped against the cab in %d frames so far (measured cab pose used there)",
+             g_camJumpN);
+        loggedJumps = g_camJumpN;
+    }
+    static int loggedRotationLock = -1;
+    if (static_cast<int>(g_rotLockOn) != loggedRotationLock) {
+        loggedRotationLock = static_cast<int>(g_rotLockOn);
+        logf("cab rotation lock: %s (frame %llu)",
+             g_rotLockOn ? "ACTIVE, view rotation from the cab part" : "not acting, view rotation from the game camera",
+             static_cast<unsigned long long>(g_frame));
+    }
+}
