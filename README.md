@@ -134,6 +134,9 @@ missing. Press INSTALL AND UPDATE in the launcher again.
 
 - **Cab position lock** (default 100 %): the camera is locked to the cab, so the world does not sway when you move your
   head or the vehicle bounces.
+- **Seat held still:** the game's driver seats ride on a spring and the cockpit view rode with them. The mod sets every
+  vehicle's seat travel to zero as the game loads it, so the seat does not bounce the view (`game data:` lines in
+  `vrprobe.log`).
 - **Cab rotation lock** (default on): in the cockpit the view rotation is taken from the cab itself, not from the game
   camera, so the cab stays fixed around you and head coupling errors cannot turn the world.
 - **Game camera control:** the game only draws what its camera sees. A few seconds into play the mod finds the

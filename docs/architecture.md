@@ -5,12 +5,12 @@ is in `CHANGELOG.md`.
 
 ## The pieces
 
-The repository builds four things. Each part has its own folder under `src`, and `src/xr`, `src/music` and `src/gamecam`
-are static libraries linked into the mod:
+The repository builds four things. Each part has its own folder under `src`, and `src/xr`, `src/music`, `src/gamecam`
+and `src/gamedata` are static libraries linked into the mod:
 
 | Output | Source | What it is |
 | --- | --- | --- |
-| `mod\vrprobe.dll` | `src/mod`, `src/xr`, `src/music`, `src/gamecam` | The mod. The game loads it in place of SDL. |
+| `mod\vrprobe.dll` | `src/mod`, `src/xr`, `src/music`, `src/gamecam`, `src/gamedata` | The mod. The game loads it in place of SDL. |
 | `mod\SDL3_real.dll` | SDL 3.4.0 (fetched), plus a small patch from `CMakeLists.txt` | The real SDL, which the mod forwards to. |
 | `DirtTown vr launcher.exe` | `src/launcher` | The installer and launcher for VR. |
 | `DirtTown SimHub FFB.exe` | the same `src/launcher`, built with `DT_FLAT=1` | The launcher and settings window for the flat (no headset) edition. |
@@ -209,6 +209,21 @@ original function with the stack untouched, whatever its signature. Everything i
 | `detours.cpp` | the MinHook hooks and what a hooked call does: inspect its arguments, or swap the camera |
 | `detour_thunks.asm` | the hooks' entry points: save the argument registers, call C++, jump to the original |
 | `camera_swap.cpp` | the copy the renderer gets, the game's rotation for the camera blocks, direct control |
+
+### `src/gamedata`: the game's data as it loads
+
+Driver seats ride on a spring (about 3 cm at 1.6 Hz) and the game's cockpit camera rides the seat, so the view bounced
+while driving. At startup, before the game loads its vehicles, the mod finds the game's machine data reader and hooks it
+with MinHook: every vehicle's `seat_travel` reads 0, so the seat, and the view with it, stays still in the cab. The
+reader is the function the game calls with the names `seat_hz`, `seat_damping` and `seat_travel` (`lea rdx, [name]`
+followed by a `call`), which works for any game build that keeps those names; the method is the dirttown-vr-mod
+project's. `vrprobe.log` says where the reader was found and each seat value it replaced (`game data:` lines).
+
+| File | What |
+| --- | --- |
+| `gamedata.h` | the public API: `holdSeatsStill` |
+| `settings_reader.h` | finding a settings reader from the names it is called with (unit tested) |
+| `seat_travel.cpp` | the machine data reader hook |
 
 ### `src/launcher`: the launcher
 

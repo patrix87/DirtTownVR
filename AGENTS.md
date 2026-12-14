@@ -98,7 +98,8 @@ and a one-frame trace with F9 (`vrprobe_frame_N.txt`).
 | `src/mod` | the mod (`vrprobe.dll`) | one translation unit: `vrprobe.cpp` includes the `.inl` section files in order |
 | `src/xr` | headset backend, OpenXR and OpenVR (`vrxr.h`) | separate `.cpp` files; shared internals in `xr_internal.h` |
 | `src/music` | music player and radio (`music.h`) | separate `.cpp` files; shared internals in `music_internal.h` |
-| `src/gamecam` | the game camera probe (`gamecam.h`) | separate `.cpp` files; shared internals in `gamecam_internal.h` |
+| `src/gamecam` | the camera the game renders with (`gamecam.h`) | separate `.cpp` files; shared internals in `gamecam_internal.h` |
+| `src/gamedata` | changes to the game's data as it loads (`gamedata.h`) | separate `.cpp` files |
 | `src/launcher` | the launcher, built twice (VR and flat with `DT_FLAT`) | separate `.cpp` files; shared internals in `launcher_internal.h` |
 | `src/common` | code shared by the mod and the launcher | headers |
 | `tests` | unit tests | `dtvr_tests`, every `tests/*.cpp` |

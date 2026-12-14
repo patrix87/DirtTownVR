@@ -35,6 +35,7 @@
 #include "vrxr.h"
 #include "music.h"
 #include "gamecam.h"
+#include "gamedata.h"
 #include "../common/keys.h"
 #include "mathutil.h"
 #include "history.h"
@@ -335,6 +336,8 @@ extern "C" __declspec(dllexport) Sint32 SDLCALL SDL_DYNAPI_entry(Uint32 apiver, 
     logf(
         "SDL3_real.dll version %d.%d.%d, %d hooks installed. F9 = trace one frame, F10 = VR / flat on the monitor, F11 = swap eyes, recenter and VR menu keys: see vrprobe.ini or the launcher, F5/F6 = UI panel smaller/larger, PgUp/PgDn = IPD preview / headset world scale.",
         ver / 1000000, (ver / 1000) % 1000, ver % 1000, hooked);
+    gamedata::setLogger(xrLogSink);
+    gamedata::holdSeatsStill();  // before the game loads its vehicles
     return 0;
 }
 
