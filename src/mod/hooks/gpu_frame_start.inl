@@ -2,7 +2,6 @@
 // texture (its size, reported to the game at the render scale).
 // Part of vrprobe.cpp, which includes the files of src/mod in order as one translation unit.
 static SDL_GPUCommandBuffer *SDLCALL H_SDL_AcquireGPUCommandBuffer(SDL_GPUDevice *device) {
-    gamecam::beforeRender();  // the game's camera for this frame is built by now: widen its culling FOV
     SDL_GPUCommandBuffer *cmd = g_real.SDL_AcquireGPUCommandBuffer(device);
     Lock const guard;
     g_cmd[cmd] = CmdState{};
@@ -63,7 +62,6 @@ static bool SDLCALL H_SDL_AcquireGPUSwapchainTexture(SDL_GPUCommandBuffer *cmd, 
 
 static bool SDLCALL H_SDL_WaitAndAcquireGPUSwapchainTexture(SDL_GPUCommandBuffer *cmd, SDL_Window *window,
                                                             SDL_GPUTexture **texture, Uint32 *width, Uint32 *height) {
-    gamecam::beforeRender();
     const double start = qpcNow();
     bool const acquired = g_real.SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, texture, width, height);
     g_tfAcq += qpcToMs(qpcNow() - start);

@@ -2,6 +2,7 @@
 #include "test.h"
 #include "gamecam/camera_match.h"
 #include "gamecam/culling.h"
+#include "gamecam/hook_choice.h"
 #include <vector>
 
 using gamecam::CameraStruct;
@@ -20,8 +21,6 @@ constexpr double kTightM = 0.05;
 constexpr double kFarOffM = 0.5;
 constexpr float kTightRad = 0.01f;
 constexpr float kQuarterTightRad = kTightRad / 4.0f;
-constexpr std::size_t kBufferBytes = 512;
-constexpr std::size_t kPlacedAt = 136;  // a multiple of 8
 constexpr float kTolerance = 1e-5f;
 constexpr std::size_t kBlockFloats = 532;  // the full game's 2128-byte block
 constexpr float kAspect = 1.5f;
@@ -49,26 +48,7 @@ CameraStruct gameCamera() {
     return cam;
 }
 
-std::vector<unsigned char> memoryWith(const CameraStruct &cam, std::size_t offset) {
-    std::vector<unsigned char> bytes(kBufferBytes, 0);
-    std::memcpy(bytes.data() + offset, &cam, sizeof cam);
-    return bytes;
-}
 }  // namespace
-
-TEST(gamecam_finds_the_struct_where_it_is) {
-    const std::vector<unsigned char> bytes = memoryWith(gameCamera(), kPlacedAt);
-    gamecam::Offsets hits{};
-    const std::size_t count = gamecam::findCandidates(bytes.data(), bytes.size(), observedCamera(), kTightM, hits);
-    CHECK(count == 1);
-    CHECK(hits[0] == kPlacedAt);
-}
-
-TEST(gamecam_ignores_a_struct_off_the_8_byte_grid) {
-    const std::vector<unsigned char> bytes = memoryWith(gameCamera(), kPlacedAt + 4);
-    gamecam::Offsets hits{};
-    CHECK(gamecam::findCandidates(bytes.data(), bytes.size(), observedCamera(), kTightM, hits) == 0);
-}
 
 TEST(gamecam_position_tolerance) {
     CameraStruct cam = gameCamera();
@@ -202,4 +182,66 @@ TEST(gamecam_rotation_difference) {
     CHECK(gamecam::rotationDifference(first, second) == 0.0f);
     gamecam::viewFromAngles(kCamYaw + kTiltRad, kCamPitch, second);
     CHECK(gamecam::rotationDifference(first, second) > kTightRad);
+}
+
+TEST(gamecam_restored_rotation_is_the_base_without_roll) {
+    float written[gamecam::kMatrixFloats] = {};
+    float base[gamecam::kMatrixFloats] = {};
+    float restored[gamecam::kMatrixFloats] = {};
+    gamecam::viewFromAngles(kCamYaw, kCamPitch, written);
+    gamecam::viewFromAngles(kTiltRad, 0.0f, base);
+    gamecam::restoredRotation(written, kCamYaw, kCamPitch, kTiltRad, 0.0f, restored);
+    CHECK(gamecam::rotationDifference(restored, base) < kTolerance);
+}
+
+TEST(gamecam_restored_rotation_keeps_the_roll) {
+    float written[gamecam::kMatrixFloats] = {};
+    gamecam::viewFromAngles(kCamYaw, kCamPitch, written);
+    const float cosRoll = std::cos(kTiltRad);
+    const float sinRoll = std::sin(kTiltRad);
+    const float roll[gamecam::kMatrixFloats] = {cosRoll, sinRoll, 0.0f, -sinRoll, cosRoll, 0.0f, 0.0f, 0.0f, 1.0f};
+    float rolledWritten[gamecam::kMatrixFloats] = {};
+    float rolledBase[gamecam::kMatrixFloats] = {};
+    float base[gamecam::kMatrixFloats] = {};
+    gamecam::viewFromAngles(0.0f, 0.0f, base);
+    for (std::size_t i = 0; i < 3; i++) {
+        for (std::size_t j = 0; j < 3; j++) {
+            for (std::size_t k = 0; k < 3; k++) {
+                rolledWritten[i * 3 + j] += roll[i * 3 + k] * written[k * 3 + j];
+                rolledBase[i * 3 + j] += roll[i * 3 + k] * base[k * 3 + j];
+            }
+        }
+    }
+    float restored[gamecam::kMatrixFloats] = {};
+    gamecam::restoredRotation(rolledWritten, kCamYaw, kCamPitch, 0.0f, 0.0f, restored);
+    CHECK(gamecam::rotationDifference(restored, rolledBase) < kTolerance);
+}
+
+namespace {
+constexpr std::uint32_t kFrames = 120;
+constexpr std::uint32_t kDrawsPerFrame = 39;  // camera uploads per frame in the game
+constexpr std::size_t kR9 = 3;
+constexpr std::size_t kRdx = 1;
+}  // namespace
+
+TEST(gamecam_choice_is_the_deepest_function_taking_the_camera) {
+    std::array<gamecam::SlotStats, gamecam::kSlots> stats{};
+    stats[0].calls = kFrames * kDrawsPerFrame;  // the per-draw upload: far too often
+    stats[0].matches[kR9] = stats[0].calls;
+    stats[1].calls = kFrames;  // the renderer
+    stats[1].matches[kR9] = kFrames;
+    stats[2].calls = kFrames;  // its caller also passes the camera
+    stats[2].matches[kRdx] = kFrames;
+    const gamecam::Choice choice = gamecam::chooseCameraFunction(stats, 3, kFrames);
+    CHECK(choice.found);
+    CHECK(choice.slot == 1);
+    CHECK(choice.argument == kR9);
+}
+
+TEST(gamecam_choice_needs_the_camera_on_nearly_every_call) {
+    std::array<gamecam::SlotStats, gamecam::kSlots> stats{};
+    stats[0].calls = kFrames;
+    stats[0].matches[kR9] = kFrames / 2;
+    CHECK(!gamecam::chooseCameraFunction(stats, 1, kFrames).found);
+    CHECK(!gamecam::chooseCameraFunction(stats, 1, 0).found);
 }

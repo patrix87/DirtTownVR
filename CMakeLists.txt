@@ -32,7 +32,14 @@ FetchContent_Declare(OpenVR
   GIT_SHALLOW    TRUE
   SOURCE_SUBDIR  _no_cmake_here)  # only the headers / import lib / dll are used, not its CMake project
 
-FetchContent_MakeAvailable(SDL3 OpenXR OpenVR)
+# MinHook (BSD 2-clause): hooks the game's renderer (src/gamecam). Built here from its sources, not its CMake project.
+FetchContent_Declare(MinHook
+  GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git
+  GIT_TAG        v1.3.4
+  GIT_SHALLOW    TRUE
+  SOURCE_SUBDIR  _no_cmake_here)
+
+FetchContent_MakeAvailable(SDL3 OpenXR OpenVR MinHook)
 
 # Expose the raw D3D12 device / queue / texture resource from SDL3_real.dll (idempotent source patch).
 set(SDL3_SRC "${sdl3_SOURCE_DIR}")
@@ -129,21 +136,32 @@ add_library(dtvr_music STATIC
     "${SRC}/music/player_input.cpp")
 target_include_directories(dtvr_music PUBLIC "${SRC}/music")
 target_link_libraries(dtvr_music PUBLIC mfplat mfreadwrite mfuuid xaudio2 winhttp propsys ole32 shell32 shlwapi)
-# The game's own camera (src/gamecam): found in its memory by its values; the mod widens its culling FOV and aims it
+add_library(minhook STATIC
+    "${minhook_SOURCE_DIR}/src/buffer.c"
+    "${minhook_SOURCE_DIR}/src/hook.c"
+    "${minhook_SOURCE_DIR}/src/trampoline.c"
+    "${minhook_SOURCE_DIR}/src/hde/hde64.c")
+target_include_directories(minhook PUBLIC "${minhook_SOURCE_DIR}/include")
+
+# The camera the game renders with (src/gamecam): the renderer is found on the camera upload's call chain and hooked; it
+# gets a camera that points where the headset looks. detour_thunks.asm needs MASM (ml64, part of Visual Studio).
+enable_language(ASM_MASM)
 add_library(dtvr_gamecam STATIC
     "${SRC}/gamecam/gamecam.h"
     "${SRC}/gamecam/gamecam_internal.h"
     "${SRC}/gamecam/camera_match.h"
     "${SRC}/gamecam/culling.h"
+    "${SRC}/gamecam/hook_choice.h"
     "${SRC}/gamecam/gamecam.cpp"
-    "${SRC}/gamecam/tracking.cpp"
-    "${SRC}/gamecam/camera_write.cpp"
-    "${SRC}/gamecam/memory_scan.cpp"
-    "${SRC}/gamecam/stack_scan.cpp")
+    "${SRC}/gamecam/call_chain.cpp"
+    "${SRC}/gamecam/detours.cpp"
+    "${SRC}/gamecam/camera_swap.cpp"
+    "${SRC}/gamecam/detour_thunks.asm")
 target_include_directories(dtvr_gamecam PUBLIC "${SRC}/gamecam")
+target_link_libraries(dtvr_gamecam PRIVATE minhook)
 
 # static libraries stay out of the release layout in $<CONFIG>
-set_target_properties(dtvr_xr dtvr_music dtvr_gamecam PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+set_target_properties(dtvr_xr dtvr_music dtvr_gamecam minhook PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 # The mod (src/mod): vrprobe.dll, loaded by the game in place of SDL. vrprobe.cpp is the only file compiled: it includes
 # the section files (*.inl) in order. They are listed so IDEs show them; they are not compiled on their own.
@@ -168,6 +186,9 @@ set_target_properties(vrprobe PROPERTIES PREFIX "" RUNTIME_OUTPUT_DIRECTORY "${C
 add_dependencies(vrprobe SDL3-shared)
 add_custom_command(TARGET vrprobe POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy "${openvr_SOURCE_DIR}/bin/win64/openvr_api.dll" $<TARGET_FILE_DIR:vrprobe>)
+# MinHook's licence (BSD 2-clause) goes with the binary it is linked into
+add_custom_command(TARGET vrprobe POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy "${minhook_SOURCE_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:vrprobe>/MinHook-LICENSE.txt")
 # SimHub definition + icon, next to vrprobe.dll (the shim registers simhub/Dirt Town.simdef with SimHub at game start)
 add_custom_command(TARGET vrprobe POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/simhub" "$<TARGET_FILE_DIR:vrprobe>/simhub")
@@ -210,6 +231,7 @@ if(DTVR_BUILD_TESTS)
   file(GLOB DTVR_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
   add_executable(dtvr_tests ${DTVR_TEST_SOURCES})
   target_include_directories(dtvr_tests PRIVATE "${SRC}")
+  target_link_libraries(dtvr_tests PRIVATE dtvr_gamecam minhook)  # gamecam_hook_test hooks one of its own functions
   set_target_properties(dtvr_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
   add_test(NAME dtvr_tests COMMAND dtvr_tests)
 endif()
@@ -223,6 +245,7 @@ if(TARGET dtvr_tests)
   list(APPEND DTVR_OWN_TARGETS dtvr_tests)
 endif()
 foreach(t IN LISTS DTVR_OWN_TARGETS)
-  target_compile_options(${t} PRIVATE /W4 $<$<BOOL:${DTVR_WARNINGS_AS_ERRORS}>:/WX>)
+  # C and C++ only: ml64 (src/gamecam/detour_thunks.asm) has its own warning levels
+  target_compile_options(${t} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/W4 $<$<BOOL:${DTVR_WARNINGS_AS_ERRORS}>:/WX>>)
   target_compile_definitions(${t} PRIVATE _CRT_SECURE_NO_WARNINGS)
 endforeach()

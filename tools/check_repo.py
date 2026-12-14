@@ -9,7 +9,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAX_LINES = 400  # AGENTS.md: files under about 400 lines
 CODE_SUFFIXES = {".cpp", ".h", ".inl"}
-TEXT_SUFFIXES = CODE_SUFFIXES | {".py", ".yml", ".rc", ".json"}
+SOURCE_SUFFIXES = CODE_SUFFIXES | {".asm"}  # the files of src: headers, source map, CMake lists
+TEXT_SUFFIXES = SOURCE_SUFFIXES | {".py", ".yml", ".rc", ".json"}
 TEXT_NAMES = {"CMakeLists.txt", ".clang-format", ".clang-tidy", ".gitignore", ".gitattributes", ".editorconfig"}
 
 errors = []
@@ -69,7 +70,7 @@ def check_docs(files):
     quoted = " ".join(inline_code(arch))
     for p in files:
         r = rel(p)
-        if p.suffix not in CODE_SUFFIXES or not r.startswith("src/"):
+        if p.suffix not in SOURCE_SUFFIXES or not r.startswith("src/"):
             continue
         stem = p.stem
         if not re.search(rf"(?<![\w]){re.escape(stem)}(?![\w])", quoted):
@@ -84,15 +85,17 @@ def check_docs(files):
 
 
 def check_headers(files):
-    """Every source file in src starts with '// <name> - <what it is>.' (.inl files with their path under src/mod)."""
+    """Every source file in src starts with '// <name> - <what it is>.' (.inl files with their path under src/mod; assembly
+    with ';' for '//')."""
     for p in files:
         r = rel(p)
-        if p.suffix not in CODE_SUFFIXES or not r.startswith("src/"):
+        if p.suffix not in SOURCE_SUFFIXES or not r.startswith("src/"):
             continue
         name = p.relative_to(ROOT / "src/mod").as_posix() if p.suffix == ".inl" else p.name
+        comment = ";" if p.suffix == ".asm" else "//"
         first = p.read_text(encoding="utf-8").split("\n", 1)[0]
-        if not first.startswith(f"// {name} - "):
-            fail(r, f"first line should be '// {name} - <what this file is>.'")
+        if not first.startswith(f"{comment} {name} - "):
+            fail(r, f"first line should be '{comment} {name} - <what this file is>.'")
 
 
 def check_mod_includes(files):
@@ -114,7 +117,7 @@ def check_cmake_lists(files):
     cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
     for p in files:
         r = rel(p)
-        if p.suffix in {".cpp", ".h"} and r.startswith(("src/xr/", "src/music/", "src/gamecam/", "src/launcher/")):
+        if p.suffix in {".cpp", ".h", ".asm"} and r.startswith(("src/xr/", "src/music/", "src/gamecam/", "src/launcher/")):
             if '"${SRC}/' + r[len("src/"):] + '"' not in cmake:
                 fail(r, "not listed in CMakeLists.txt")
 

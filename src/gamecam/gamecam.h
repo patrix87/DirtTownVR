@@ -1,5 +1,5 @@
-// gamecam.h - the game's own camera, found in its memory: the mod widens the field of view it culls with and points it
-// where the headset looks.
+// gamecam.h - the camera the game renders with: the mod hooks the game's renderer (found at run time on the call chain
+// of the camera upload) and gives it a camera that points where the headset looks, with a FOV that covers both eyes.
 #pragma once
 #include <cmath>
 #include <cstddef>
@@ -34,21 +34,18 @@ struct EyeViews {
 // Where the log lines go (any thread).
 void setLogger(void (*sink)(const char *));
 
-// Game thread, once per frame with the eye-0 camera block. Follows the candidates found so far and the camera the
-// probe has locked onto, checks that the last culling FOV reached the game, and decides the next one. vrActive: the
-// headset view is shown (not flat mode); the game's own FOV is put back when it is not.
+// Game thread, inside the camera upload, with the eye-0 camera block (as uploaded). Once per frame: finds the renderer,
+// checks the swapped camera reached the blocks, and aims the next one. vrActive: the headset view is shown (not flat
+// mode); the renderer gets the game's own camera when it is not.
 void onCameraBlock(const Observed &seen, const EyeViews &eyes, bool vrActive);
 
-// Game thread, from the SDL calls that start a frame's rendering: writes into the game's camera.
-void beforeRender();
-
-// True while the mod points the game camera where the headset looks (direct control). The head-coupled camera's mouse
-// injection is not needed then, and the mouse and stick turn only the game's own direction, the base of the view.
+// True while the renderer gets the headset's camera (direct control). The head-coupled camera's mouse injection is not
+// needed then, and the mouse and stick turn only the game's own direction, the base of the view.
 bool directControl();
 
-// Game thread, for a camera block (as uploaded, before the mod changes it): when it shows the direction the mod wrote,
-// the game's own rotation, which the block would have held otherwise (view <- world, rows right, up, back). False for
-// blocks of other cameras and when no direction was written.
+// Game thread, for a camera block (as uploaded, before the mod changes it): when it shows the headset's direction, the
+// rotation it would have held with the game's own camera (view <- world, rows right, up, back). False for blocks of
+// other cameras and when nothing was swapped.
 bool gameRotation(const Observed &block, float (&view)[kMatrixFloats]);
 
 constexpr float kPiRad = 3.14159265358979f;

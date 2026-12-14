@@ -7,26 +7,29 @@
 #include <cstddef>
 #include <cstdint>
 #include "camera_match.h"
+#include "hook_choice.h"
 
 namespace gamecam {
 
-constexpr std::size_t kWhereChars = 160;
+constexpr std::size_t kVectorBytes = 16;
 
-// A place in memory that held the camera struct when a search found it, and how well it has followed the game camera
-// since (game thread).
-struct Candidate {
-    const unsigned char *location = nullptr;
-    char where[kWhereChars] = {};  // module and offset, or the kind of allocation
-    std::uint32_t checks = 0;
-    std::uint32_t positionHits = 0;
-    std::uint32_t angleHits = 0;
-    std::uint32_t movingChecks = 0;  // checks made while the game camera was turning
-    std::uint32_t movingHits = 0;    // ... where the candidate turned with it (static copies of a camera do not)
-    std::uint32_t missesInRow = 0;
-    CameraStruct last{};
+// The argument registers at a hooked function's entry, as detour_thunks.asm saved them. A changed value is what the
+// function receives.
+struct Registers {
+    std::uint64_t integer[kArgRegisters];               // rcx, rdx, r8, r9
+    unsigned char vector[kArgRegisters][kVectorBytes];  // xmm0-xmm3
 };
 
-using Candidates = std::array<Candidate, kMaxCandidates>;
+constexpr std::size_t kRegistersBytes = 96;  // the layout detour_thunks.asm uses
+static_assert(sizeof(Registers) == kRegistersBytes, "detour_thunks.asm saves 96 bytes");
+
+// A game function, as offsets in the game's executable.
+struct GameFunction {
+    std::uint32_t begin = 0;
+    std::uint32_t size = 0;
+};
+
+using CallChain = std::array<GameFunction, kSlots>;
 
 // The game's executable as loaded.
 struct ImageInfo {
@@ -39,24 +42,21 @@ struct ImageInfo {
 void logLine(const char *format, ...);  // one line to the mod's log (any thread)
 Observed latestObserved();              // the newest observed camera (any thread)
 ImageInfo gameImage();
-bool readCamera(const unsigned char *location, CameraStruct &out);  // false when the memory cannot be read
+DWORD gameThread();                                         // the thread the camera blocks come from
+bool readCamera(std::uint64_t address, CameraStruct &out);  // false when it cannot be read
 
-// tracking.cpp: the candidates and the camera the probe locked onto (game thread)
-void trackCandidates(const Observed &seen);
-const unsigned char *lockedCamera();  // nullptr until a candidate has followed the moving camera long enough
-void dropLock(const char *why);
-void logTracking(const Observed &seen);
+// call_chain.cpp (game thread, inside the camera upload)
+std::size_t gameCallChain(CallChain &out);  // the game functions on the current call chain, deepest first
 
-// camera_write.cpp: the culling FOV and the direction written into the locked camera (game thread)
-void updateWrites(const Observed &seen, const EyeViews &eyes, bool vrActive);
-void writeCamera();
+// detours.cpp: MinHook, the slots, and what a hooked call does
+bool inspect(const CallChain &chain, std::size_t count);  // hooks the functions; each call is checked for the camera
+std::array<SlotStats, kSlots> inspectionStats();
+void keepCameraHook(std::size_t slot, std::size_t argument);  // the other hooks go; this one swaps the camera
+void removeHooks();
 
-// memory_scan.cpp: the background search (its own thread)
-bool startMemoryScan(std::uint32_t scanNumber);  // false when a search is running or the thread did not start
-std::size_t takeScanResults(Candidates &out);    // the finished search's candidates, once (game thread)
-void describeAddress(const void *location, char (&out)[kWhereChars]);
-
-// stack_scan.cpp: the game thread's own stack and call chain (game thread)
-void scanStack(const Observed &seen);
+// camera_swap.cpp: the camera the renderer gets (game thread)
+void swapCamera(Registers &registers, std::size_t argument);                 // from the kept hook, at every call
+void updateSwap(const Observed &seen, const EyeViews &eyes, bool vrActive);  // at the first camera block of a frame
+bool swapFailed();  // the swapped camera stopped reaching the renderer: the hook should go
 
 }  // namespace gamecam

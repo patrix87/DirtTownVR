@@ -69,8 +69,8 @@ The headset therefore paces the game. `xrWaitFrame` blocks inside the game's sub
   it (`ev` scaled by world scale).
 - Rendering uses a symmetric frustum per eye (`tanH` / `tanV`, the larger tangent of each side). With "Match headset
   projection" on (`match_headset_fov`), it uses the runtime's asymmetric tangents instead (`frustumParams`).
-- The game culls with its own camera. With direct control (`src/gamecam`) the mod writes the headset's direction and a
-  wide enough FOV into that camera before the game renders. Without it (the camera was not found), the *head-coupled
+- The game culls with its own camera. With direct control (`src/gamecam`) the game's renderer gets a copy of it that
+  points where the headset looks, with a wide enough FOV. Without it (the camera was not found), the *head-coupled
   camera* (`coupleStep`) feeds small mouse movements into the game
   (`H_SDL_GetRelativeMouseState`, `H_SDL_PollEvent`) so the game camera follows the head and culls what you see. That
   injected turn is then removed again from the view.
@@ -166,44 +166,48 @@ Local files and internet radio behind `music.h` (`namespace music`). Commands go
 | `radio.cpp`, `radio_stream.h` | HTTP helpers, playlists, the download thread with ICY titles, the stream Media Foundation reads |
 | `frames.h` | MP3 / ADTS frame parsing (unit tested) |
 
-### `src/gamecam`: the game's own camera
+### `src/gamecam`: the camera the game renders with
 
 The game culls with its own camera (55 degrees vertical on foot, 80 in the cockpit), so what lies outside it went
-missing at the edges of the headset view, and wherever the game camera pointed elsewhere than the headset (the mouse,
-the stick, the head coupling's lag). This module finds the camera struct the game renders with in its memory, widens
-its field of view to cover both eyes and, once that has proved to work, points it where the headset looks (direct
-control). The head-coupled camera's mouse injection is then off; it remains the fallback when the camera is not found.
-The struct layout (position as four doubles, then yaw, pitch, FOV, near and far) comes from the dirttown-vr-mod
-project, which hooked the game's renderer at fixed code signatures; this module looks for the data by its values
-instead, so it does not depend on the game build. It lives on the game thread's stack, in the main loop, and is rebuilt
-every frame.
+missing at the edges of the headset view, and wherever that camera pointed elsewhere than the headset (the mouse, the
+stick, the head coupling's lag). This module hooks the game's scene renderer and hands it a copy of the game's camera
+that points where the headset looks, with a field of view that covers both eyes (direct control). The game's own
+camera, which it keeps between frames and turns with the mouse and stick, is never changed. The head-coupled camera's
+mouse injection is off while this works; it is the fallback when the renderer is not found.
 
-- `patchCameraBlockXR` hands it every frame's game camera and the eyes as last rendered (`followGameCamera`).
-- A background search of writable memory finds candidates; the one that has followed the camera while it turned is
-  locked onto (`tracking.cpp`).
-- The SDL calls that start a frame's rendering (`H_SDL_AcquireGPUCommandBuffer`, `H_SDL_WaitAndAcquireGPUSwapchainTexture`)
-  write into it (`gamecam::beforeRender`), after checking the struct still holds this frame's camera. The next camera
-  block shows whether the game rendered with what was written; if it mostly did not, the module stops writing. Nothing
-  is written in flat mode, and the game's own FOV is put back when the headset view goes away.
-- First only the culling FOV is written. Direct control starts when, over 300 frames, the writes reached the game, the
-  game rebuilt its camera every frame (so a written direction never feeds back into its own), and its rotation matched
-  its yaw and pitch exactly. Then the struct gets the direction of the headset view (between the eyes, as last
-  rendered) and the FOV for it. The game's own direction, read just before the write, is the base of the view:
-  `restoreGameRotation` puts it back into each camera block that shows the written direction, so the mouse and stick
-  turn the view as a body turn and the rest of the mod works as before.
-- Everything it finds and does is logged as `gamecam:` lines in `vrprobe.log`.
+The renderer takes the camera (position as four doubles, then yaw, pitch, FOV, near and far) through a pointer, a
+layout found by the dirttown-vr-mod project, which hooked the renderer at code signatures of known game builds. This
+module finds it at run time instead, so a game update does not break it:
+
+1. `patchCameraBlockXR` hands it every frame's camera block as uploaded and the eyes as last rendered
+   (`followGameCamera`).
+2. After 300 frames of play, inside a camera upload, the game functions on the call chain (`call_chain.cpp`) are hooked
+   with MinHook. For 120 frames each call is checked: which argument register points at a struct that is the game camera
+   (`detours.cpp`)?
+3. The deepest function that gets the camera in the same argument on nearly every call, at most four times a frame, is
+   the renderer (`hook_choice.h`); the other hooks go. In build 27366926 that is game+0xc5b4a0, camera in r9.
+4. At every call of the renderer the camera argument is pointed at the copy (`camera_swap.cpp`). The next camera block
+   shows whether the renderer used it; if over 300 frames it mostly did not, the hook goes and the head coupling is used
+   again. Nothing is swapped in flat mode.
+5. `restoreGameRotation` puts the rotation of the game's own camera back into each camera block that shows the
+   headset's direction, so the mouse and stick turn the view as a body turn and the rest of the mod works as before.
+
+The hooks run through `detour_thunks.asm`, which saves the argument registers, calls `gamecam_on_call` and jumps to the
+original function with the stack untouched, whatever its signature. Everything is logged as `gamecam:` lines in
+`vrprobe.log`. MinHook (BSD 2-clause) is fetched at configure time; its licence ships as `mod\MinHook-LICENSE.txt`.
 
 | File | What |
 | --- | --- |
-| `gamecam.h` | the public API: the observed camera and eyes, `onCameraBlock`, `beforeRender`, `observe` |
-| `gamecam_internal.h` | what the files share: a candidate, the game image, the functions of each file |
-| `camera_match.h` | the struct layout, the tests a candidate must pass, rotations from yaw and pitch (unit tested) |
-| `culling.h` | the FOV that contains both eyes' frusta, seen from the game camera (unit tested) |
-| `gamecam.cpp` | the public API, the schedule (when to search), reading the struct, the log |
-| `tracking.cpp` | following the candidates, locking onto the live camera, dropping the lock |
-| `camera_write.cpp` | writing the culling FOV and the direction, checking they reached the game, direct control |
-| `memory_scan.cpp` | the background search of the game's writable memory |
-| `stack_scan.cpp` | the struct on the game thread's stack, and the game functions on the call chain of the camera upload |
+| `gamecam.h` | the public API: the observed camera and eyes, `onCameraBlock`, `directControl`, `gameRotation`, `observe` |
+| `gamecam_internal.h` | what the files share: the saved registers, the call chain, the functions of each file |
+| `camera_match.h` | the camera struct, the tests it must pass, rotations from yaw and pitch (unit tested) |
+| `culling.h` | the FOV that contains both eyes' frusta, seen from the camera (unit tested) |
+| `hook_choice.h` | which hooked function is the renderer (unit tested) |
+| `gamecam.cpp` | the public API, the steps from looking for the renderer to swapping its camera, the log |
+| `call_chain.cpp` | the game functions on the call chain of the camera upload |
+| `detours.cpp` | the MinHook hooks and what a hooked call does: inspect its arguments, or swap the camera |
+| `detour_thunks.asm` | the hooks' entry points: save the argument registers, call C++, jump to the original |
+| `camera_swap.cpp` | the copy the renderer gets, checking it reached the camera blocks, direct control |
 
 ### `src/launcher`: the launcher
 
