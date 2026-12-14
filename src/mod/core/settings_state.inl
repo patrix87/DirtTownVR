@@ -342,8 +342,12 @@ struct FfbDbg {
 };
 
 static FfbDbg g_ffbDbg[2];  // written by the FFB thread, drawn by the overlay
-static bool g_cockpitMouseLock =
-    false;  // ini cockpit_mouse_lock: mouse look blocked in the cockpit from the start (the mouse block, kept on)
+// The settings revision written to vrprobe.ini: older files get the one-time default changes in loadSettings.
+constexpr int kSettingsRev = 95;
+// ini cockpit_mouse_lock: mouse look blocked in the cockpit from the start (the mouse block, kept on). On by default:
+// with the camera hook the mouse turns the game's cockpit camera freely, which only moves the character's head in the
+// seat.
+static bool g_cockpitMouseLock = true;
 static const char *kFxKey[FX_N] = {"ffb_fx_centring_pct",       "ffb_fx_damper_pct",     "ffb_fx_slope_pct",
                                    "ffb_fx_load_pct",           "ffb_fx_jolts_pct",      "ffb_fx_rumble_pct",
                                    "ffb_fx_tool_stiffness_pct", "ffb_fx_tool_grind_pct", "ffb_fx_tool_thud_pct",

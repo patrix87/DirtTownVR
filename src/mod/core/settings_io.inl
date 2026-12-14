@@ -183,7 +183,7 @@ static void saveSettings() {
         iniPutI("couple_axes", g_cplAxes);
         iniPutI("cab_pos_pct", g_posLock);
         iniPutI("cab_rot_lock", g_rotLock ? 1 : 0);
-        iniPutI("settings_rev", 94);
+        iniPutI("settings_rev", kSettingsRev);
         iniPutF("gesture_hold_s", g_holdS);
         iniPutI("render_scale_pct", g_renderScale);
     }
@@ -402,7 +402,10 @@ static void loadSettings() {
     }
     g_fpUp = clampf(iniF("fp_head_m", 1.8f), -2.0f, 3.0f);
     loadSimFfb();
-    g_cockpitMouseLock = iniF("cockpit_mouse_lock", 0.0f) != 0.0f;
+    g_cockpitMouseLock = iniF("cockpit_mouse_lock", 1.0f) != 0.0f;
+    if (iniF("settings_rev", 0.0f) < static_cast<float>(kSettingsRev)) {
+        g_cockpitMouseLock = true;  // settings_rev 95: the cockpit mouse lock is on by default (one-time)
+    }
     if (g_cockpitMouseLock) {
         g_mouseBlock = true;
     }

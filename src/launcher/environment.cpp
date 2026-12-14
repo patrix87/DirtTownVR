@@ -135,7 +135,7 @@ void refresh() {
     {
         const std::wstring ini = (g_modDir.empty() ? g_pkgDir : g_modDir) + L"vrprobe.ini";
         g_ffbOn = GetPrivateProfileIntW(L"vr", L"ffb_on", 0, ini.c_str()) != 0;
-        g_mouseLock = GetPrivateProfileIntW(L"vr", L"cockpit_mouse_lock", 0, ini.c_str()) != 0;
+        g_mouseLock = GetPrivateProfileIntW(L"vr", L"cockpit_mouse_lock", 1, ini.c_str()) != 0;
         {
             wchar_t mf[1024] = L"";
             GetPrivateProfileStringW(L"vr", L"music_folder", L"", mf, 1024, ini.c_str());

@@ -152,8 +152,9 @@ missing. Press INSTALL AND UPDATE in the launcher again.
 
 - **F1** (rebindable, Bindings tab) blocks the real mouse's motion and wheel in the game, so a bumped mouse does not
   turn the cab. Mouse buttons still work, head coupling and gamepads are unaffected, and menus that show a cursor still
-  get the mouse. It only acts in the vehicle cockpit view and always starts **off**. The key is not passed on to the
-  game.
+  get the mouse. It only acts in the vehicle cockpit view. It starts **on** ("Cockpit mouse lock", 1st person tab and
+  launcher; turn that off to start without it): in the cockpit the mouse would only move the character's head in the
+  seat. The key is not passed on to the game.
 
 ### Image dump
 

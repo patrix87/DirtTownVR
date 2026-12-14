@@ -27,7 +27,7 @@ bool g_ffbOn = false;                 // vrprobe.ini ffb_on: force feedback stra
 int g_ffbStr = 70;                    // vrprobe.ini ffb_strength_pct (wheel)
 int g_ffbStr2 = 70;                   // vrprobe.ini ffb_stick_strength_pct (joystick)
 std::wstring g_ffbWheel, g_ffbStick;  // vrprobe.ini ffb_wheel / ffb_stick: "" auto, "none", or a device name
-bool g_mouseLock = false;  // vrprobe.ini cockpit_mouse_lock: mouse look blocked in the cockpit from the start
+bool g_mouseLock = true;   // vrprobe.ini cockpit_mouse_lock: mouse look blocked in the cockpit from the start
 std::wstring g_musFolder;  // vrprobe.ini music_folder (v0.9.99 music player); empty = the Windows Music folder
 bool g_diagOff = false;    // vrprobe.ini diagnostics=0: no CSV traces or periodic frame reports (the log stays)
 bool g_matchFov = false;  // vrprobe.ini match_headset_fov: render with the headset's own projection (for double vision)
