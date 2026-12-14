@@ -106,6 +106,8 @@ using namespace dtvr;
 #include "diagnostics/frame_timing.inl"
 #include "core/frame_flow.inl"
 #include "hooks/gpu.inl"
+#include "hooks/gpu_frame_start.inl"
+#include "hooks/gpu_bindings.inl"
 #include "diagnostics/tool_probe.inl"
 #include "hooks/draw_submit.inl"
 #include "hooks/game_clock.inl"

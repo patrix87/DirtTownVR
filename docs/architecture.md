@@ -119,7 +119,7 @@ step of the cleanup.
 | `ui/` | `perf_overlay`, `music_card`, `panel_input`, `music_cab` | the performance overlay, the music card, the menu's keys, the music card's place in the cab |
 | `input/` | `controllers` | gamepad gestures, joystick and button bindings, menu cursor |
 | `telemetry/` | `simhub`, `ffb_devices`, `force_feedback` | SimHub motion output; force feedback devices and effects, and its thread |
-| `hooks/` | `gpu`, `draw_submit`, `game_clock`, `gamepad`, `ffb_diagnostics`, `input`, `render_path_diagnostics` | the `H_SDL_*` functions that replace SDL's |
+| `hooks/` | `gpu`, `gpu_frame_start`, `gpu_bindings`, `draw_submit`, `game_clock`, `gamepad`, `ffb_diagnostics`, `input`, `render_path_diagnostics` | the `H_SDL_*` functions that replace SDL's |
 | `diagnostics/` | `frame_trace`, `elevation`, `frame_timing`, `tool_probe` | one-frame trace (F9), administrator checks, frame timing, tool probe |
 
 The pure helpers (maths, camera block, projection, SimHub packet) are headers in `src/mod`, see "Shared and pure code"
