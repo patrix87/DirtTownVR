@@ -14,9 +14,10 @@ std::uintptr_t addressOf(const void *location) {
     return reinterpret_cast<std::uintptr_t>(location);
 }
 
-// Where on the stack (offset from the stack pointer) a return address is stored, or 0 when it is not found.
-std::size_t returnSlot(Bytes stackPointer, std::size_t stackBytes, const void *returnAddress) {
-    for (std::size_t offset = 0; offset + sizeof(void *) <= stackBytes; offset += sizeof(void *)) {
+// Where on the stack (offset from the stack pointer) a return address is stored, or 0 when it is not found. The search
+// starts at `from`, past the copy of the call chain the caller holds.
+std::size_t returnSlot(Bytes stackPointer, std::size_t stackBytes, std::size_t from, const void *returnAddress) {
+    for (std::size_t offset = from; offset + sizeof(void *) <= stackBytes; offset += sizeof(void *)) {
         const void *value = nullptr;
         std::memcpy(static_cast<void *>(&value), stackPointer + offset, sizeof value);
         if (value == returnAddress) {
@@ -33,6 +34,10 @@ void logCallChain(Bytes stackPointer, std::size_t stackBytes) {
     const ImageInfo image = gameImage();
     void *frames[kMaxFrames] = {};
     const USHORT count = CaptureStackBackTrace(0, kMaxFrames, frames, nullptr);
+    // The array is in this frame, above the stack pointer the caller measured when this function is inlined.
+    const auto framesEnd = reinterpret_cast<Bytes>(&frames[kMaxFrames - 1] + 1);
+    const std::size_t pastFrames =
+        framesEnd > stackPointer ? static_cast<std::size_t>(framesEnd - stackPointer) : std::size_t{0};
     for (USHORT i = 0; i < count; i++) {
         const std::uintptr_t address = addressOf(frames[i]);
         if (address < image.base || address >= image.base + image.size) {
@@ -42,7 +47,7 @@ void logCallChain(Bytes stackPointer, std::size_t stackBytes) {
         const RUNTIME_FUNCTION *function = RtlLookupFunctionEntry(address, &imageBase, nullptr);
         const DWORD begin = function != nullptr ? function->BeginAddress : 0;
         logLine("gamecam:   call %u: game+0x%" PRIxPTR " in function game+0x%lx, return slot sp+0x%zx", i,
-                address - image.base, begin, returnSlot(stackPointer, stackBytes, frames[i]));
+                address - image.base, begin, returnSlot(stackPointer, stackBytes, pastFrames, frames[i]));
     }
 }
 

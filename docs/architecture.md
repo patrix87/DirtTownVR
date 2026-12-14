@@ -164,21 +164,33 @@ Local files and internet radio behind `music.h` (`namespace music`). Commands go
 | `radio.cpp`, `radio_stream.h` | HTTP helpers, playlists, the download thread with ICY titles, the stream Media Foundation reads |
 | `frames.h` | MP3 / ADTS frame parsing (unit tested) |
 
-### `src/gamecam`: the game camera probe
+### `src/gamecam`: the game's own camera
 
-Finds the game's own camera struct in its memory, so the camera can later be set from the headset instead of steered
-with injected mouse movement. At this stage it only searches and logs (`gamecam:` lines in `vrprobe.log`); it writes
-nothing. The struct layout (position as four doubles, then yaw, pitch, FOV, near and far) comes from the
-dirttown-vr-mod project, which hooked the game's renderer at fixed code signatures; this module looks for the data
-instead, so it does not depend on the game build. `patchCameraBlockXR` hands it the game camera of every frame
-(`probeGameCamera`).
+The game culls with its own camera (55 degrees vertical on foot, 80 in the cockpit), so what lies outside it went
+missing at the edges of the headset view. This module finds the camera struct the game renders with in its memory and
+widens its field of view to cover both eyes. The struct layout (position as four doubles, then yaw, pitch, FOV, near
+and far) comes from the dirttown-vr-mod project, which hooked the game's renderer at fixed code signatures; this module
+looks for the data by its values instead, so it does not depend on the game build. It lives on the game thread's
+stack, in the main loop, and is rebuilt every frame.
+
+- `patchCameraBlockXR` hands it every frame's game camera and the eyes as last rendered (`followGameCamera`).
+- A background search of writable memory finds candidates; the one that has followed the camera while it turned is
+  locked onto (`tracking.cpp`).
+- The SDL calls that start a frame's rendering (`H_SDL_AcquireGPUCommandBuffer`, `H_SDL_WaitAndAcquireGPUSwapchainTexture`)
+  write the culling FOV (`gamecam::beforeRender`), after checking the struct still holds this frame's camera. The next
+  camera block shows whether the game rendered with it; if it mostly did not, the module stops writing. Nothing is
+  written in flat mode, and the game's own FOV is put back when the headset view goes away.
+- Everything it finds and does is logged as `gamecam:` lines in `vrprobe.log`.
 
 | File | What |
 | --- | --- |
-| `gamecam.h` | the public API: the observed camera, `onCameraBlock`, `observe` (the camera from a scene-constants block) |
-| `gamecam_internal.h` | what the files share: a candidate, the game image, the search and stack functions |
+| `gamecam.h` | the public API: the observed camera and eyes, `onCameraBlock`, `beforeRender`, `observe` |
+| `gamecam_internal.h` | what the files share: a candidate, the game image, the functions of each file |
 | `camera_match.h` | the struct layout and the tests a candidate must pass (unit tested) |
-| `gamecam.cpp` | the schedule (when to search), tracking the candidates every other frame, the log |
+| `culling.h` | the FOV that contains both eyes' frusta, seen from the game camera (unit tested) |
+| `gamecam.cpp` | the public API, the schedule (when to search), reading the struct, the log |
+| `tracking.cpp` | following the candidates, locking onto the live camera, dropping the lock |
+| `culling_write.cpp` | writing the culling FOV, checking it reached the game, putting the game's own FOV back |
 | `memory_scan.cpp` | the background search of the game's writable memory |
 | `stack_scan.cpp` | the struct on the game thread's stack, and the game functions on the call chain of the camera upload |
 

@@ -1,4 +1,4 @@
-// gamecam.h - finding the game's own camera in its memory. Probe stage: it searches and logs, it writes nothing.
+// gamecam.h - the game's own camera, found in its memory: tracking it, and widening the field of view it culls with.
 #pragma once
 #include <cmath>
 #include <cstddef>
@@ -6,29 +6,47 @@
 
 namespace gamecam {
 
+constexpr std::size_t kMatrixFloats = 9;  // a 3x3 rotation, row-major
+
 // The game camera as the mod sees it in the scene-constants block of one frame, before the mod changes it.
 struct Observed {
     double position[3] = {0.0, 0.0, 0.0};  // game world, metres
     float yawRad = 0.0f;                   // heading in the game's convention: atan2(forward.x, -forward.z)
     float pitchRad = 0.0f;                 // elevation: asin(forward.y)
     float fovYDeg = 0.0f;                  // vertical field of view of the game's projection, degrees
+    float aspect = 0.0f;                   // tan(horizontal half FOV) / tan(vertical half FOV) of that projection
+    float view[kMatrixFloats] = {1, 0, 0, 0, 1,
+                                 0, 0, 0, 1};  // rotation view <- game world, row-major: rows right, up, back
     std::uint64_t frame = 0;
     bool inVehicle = false;
     int cameraMode = 0;  // the mod's camera kind: 0 near (first person, on foot), 1 chase, 2 cockpit
 };
 
+// The two eyes as the mod rendered them in the last frame.
+struct EyeViews {
+    float view[2][kMatrixFloats] = {};  // rotation eye view <- game world, row-major: rows right, up, back
+    float tanH[2] = {0.0f, 0.0f};       // half-extent tangents of each eye's rendered (symmetric) frustum
+    float tanV[2] = {0.0f, 0.0f};
+    bool valid = false;  // both eyes were rendered recently
+};
+
 // Where the log lines go (any thread).
 void setLogger(void (*sink)(const char *));
 
-// Game thread, once per frame with the eye-0 camera block. Checks the candidates found so far, looks at the game
-// thread's stack now and then, and starts a background search of the game's memory when the camera changes kind.
-void onCameraBlock(const Observed &seen);
+// Game thread, once per frame with the eye-0 camera block. Follows the candidates found so far and the camera the
+// probe has locked onto, checks that the last culling FOV reached the game, and decides the next one. vrActive: the
+// headset view is shown (not flat mode); the game's own FOV is put back when it is not.
+void onCameraBlock(const Observed &seen, const EyeViews &eyes, bool vrActive);
+
+// Game thread, from the SDL calls that start a frame's rendering: writes the culling FOV into the game's camera.
+void beforeRender();
 
 constexpr float kPiRad = 3.14159265358979f;
 
 // Block offsets of the scene-constants block (see src/mod/camera_block.h).
+constexpr std::size_t kBlockProjX = 0;
 constexpr std::size_t kBlockProjY = 5;
-constexpr std::size_t kBlockBack = 50;  // back = (f[50], f[54], f[58]), forward = -back
+constexpr std::size_t kBlockViewRotation = 48;  // column c at 48 + 4c holds (right[c], up[c], back[c])
 constexpr std::size_t kBlockColumn = 4;
 constexpr std::size_t kBlockPosition = 64;
 constexpr float kDegPerRad = 180.0f / kPiRad;
@@ -39,13 +57,19 @@ inline Observed observe(const float *block) {
     Observed seen{};
     for (std::size_t i = 0; i < 3; i++) {
         seen.position[i] = static_cast<double>(block[kBlockPosition + i]);
+        for (std::size_t j = 0; j < 3; j++) {
+            seen.view[i * 3 + j] = block[kBlockViewRotation + j * kBlockColumn + i];
+        }
     }
-    const float forwardX = -block[kBlockBack];
-    const float forwardY = -block[kBlockBack + kBlockColumn];
-    const float forwardZ = -block[kBlockBack + 2 * kBlockColumn];
+    const float forwardX = -seen.view[6];
+    const float forwardY = -seen.view[7];
+    const float forwardZ = -seen.view[8];
     seen.yawRad = std::atan2(forwardX, -forwardZ);
     seen.pitchRad = std::asin(std::fmax(-1.0f, std::fmin(1.0f, forwardY)));
-    seen.fovYDeg = block[kBlockProjY] > 0.0f ? 2.0f * std::atan(1.0f / block[kBlockProjY]) * kDegPerRad : 0.0f;
+    const float projY = block[kBlockProjY];
+    const float projX = block[kBlockProjX];
+    seen.fovYDeg = projY > 0.0f ? 2.0f * std::atan(1.0f / projY) * kDegPerRad : 0.0f;
+    seen.aspect = projX > 0.0f ? projY / projX : 0.0f;
     return seen;
 }
 

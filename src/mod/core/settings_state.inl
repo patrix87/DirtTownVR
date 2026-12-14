@@ -369,8 +369,8 @@ static int g_simPort = 30777;
 static float g_simSmoothMs = 100.0f;
 static float g_simRampS = 0.8f;  // SimHub: how long the output eases after switching between cockpit / third person
 static float g_refWorld[3] = {0, 0, 0};  // world position of the tracked cab part
-// vehicle identity for SimHub (VehicleId / VehicleName): detected from the game's cockpit FOV (each vehicle has its own
-// cab_fov) or chosen by hand
+// vehicle identity for SimHub (VehicleId / VehicleName): detected from the game's HUD panel (vehDetect) or chosen by
+// hand
 static const int kVehN = 5;
 static const char *kVehId[kVehN] = {"truck", "loaders", "hauler", "dozer", "excavator"};
 static const char *kVehName[kVehN] = {"Truck", "Loaders", "Hauler", "Dozer", "Excavator"};
@@ -559,8 +559,7 @@ static void *g_uiPassPtr = nullptr;
 static SDL_Rect g_uiScis = {0, 0, 0, 0};
 static HudDraw g_hud[512];
 static int g_hudN = 0;
-static float g_camF5 = 0.0f;  // projection scale of the last eye-0 camera block
-static float g_simVg[9];      // game view rotation without injected head rotation (rows right, up, back)
+static float g_simVg[9];  // game view rotation without injected head rotation (rows right, up, back)
 static bool g_simNew = false;
 static float g_simVeh[9],
     g_simC[9];  // vehicle orientation from the cab part (rows right, up, back); calibration: part <- vehicle frame

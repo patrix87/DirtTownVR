@@ -20,6 +20,9 @@ struct Candidate {
     std::uint32_t checks = 0;
     std::uint32_t positionHits = 0;
     std::uint32_t angleHits = 0;
+    std::uint32_t movingChecks = 0;  // checks made while the game camera was turning
+    std::uint32_t movingHits = 0;    // ... where the candidate turned with it (static copies of a camera do not)
+    std::uint32_t missesInRow = 0;
     CameraStruct last{};
 };
 
@@ -36,6 +39,17 @@ struct ImageInfo {
 void logLine(const char *format, ...);  // one line to the mod's log (any thread)
 Observed latestObserved();              // the newest observed camera (any thread)
 ImageInfo gameImage();
+bool readCamera(const unsigned char *location, CameraStruct &out);  // false when the memory cannot be read
+
+// tracking.cpp: the candidates and the camera the probe locked onto (game thread)
+void trackCandidates(const Observed &seen);
+const unsigned char *lockedCamera();  // nullptr until a candidate has followed the moving camera long enough
+void dropLock(const char *why);
+void logTracking(const Observed &seen);
+
+// culling_write.cpp: the culling FOV written into the locked camera (game thread)
+void updateCulling(const Observed &seen, const EyeViews &eyes, bool vrActive);
+void writeCulling();
 
 // memory_scan.cpp: the background search (its own thread)
 bool startMemoryScan(std::uint32_t scanNumber);  // false when a search is running or the thread did not start

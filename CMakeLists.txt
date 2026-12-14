@@ -129,12 +129,15 @@ add_library(dtvr_music STATIC
     "${SRC}/music/player_input.cpp")
 target_include_directories(dtvr_music PUBLIC "${SRC}/music")
 target_link_libraries(dtvr_music PUBLIC mfplat mfreadwrite mfuuid xaudio2 winhttp propsys ole32 shell32 shlwapi)
-# Game camera probe (src/gamecam): finds the game's camera struct in its memory; searches and logs only
+# The game's own camera (src/gamecam): found in its memory by its values; the mod widens the FOV the game culls with
 add_library(dtvr_gamecam STATIC
     "${SRC}/gamecam/gamecam.h"
     "${SRC}/gamecam/gamecam_internal.h"
     "${SRC}/gamecam/camera_match.h"
+    "${SRC}/gamecam/culling.h"
     "${SRC}/gamecam/gamecam.cpp"
+    "${SRC}/gamecam/tracking.cpp"
+    "${SRC}/gamecam/culling_write.cpp"
     "${SRC}/gamecam/memory_scan.cpp"
     "${SRC}/gamecam/stack_scan.cpp")
 target_include_directories(dtvr_gamecam PUBLIC "${SRC}/gamecam")

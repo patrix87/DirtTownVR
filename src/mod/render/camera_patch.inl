@@ -194,13 +194,23 @@ static void writeCameraBlock(float *f, int eye, bool patchCamPos, const float (&
     }  // centre ray, ray basis
 }
 
-// Camera probe (src/gamecam): the game camera of this frame, before the mod changes the block.
-static void probeGameCamera(const float *block) {
+// The game's own camera (src/gamecam): this frame's camera before the mod changes the block, and the eyes as rendered
+// in the last frame, from which it works out the field of view the game must cull with.
+static void followGameCamera(const float *block) {
+    constexpr unsigned long long kRecentFrames = 2;  // eyes rendered this long ago still describe the view
     gamecam::Observed seen = gamecam::observe(block);
     seen.frame = g_frame;
     seen.inVehicle = g_inVeh;
     seen.cameraMode = g_cplMode;
-    gamecam::onCameraBlock(seen);
+    gamecam::EyeViews eyes{};
+    eyes.valid = true;
+    for (std::size_t eye = 0; eye < 2; eye++) {
+        memcpy(eyes.view[eye], g_vwVe[eye], sizeof eyes.view[eye]);
+        eyes.tanH[eye] = g_xe[eye].tanH;
+        eyes.tanV[eye] = g_xe[eye].tanV;
+        eyes.valid = eyes.valid && g_vwFrame[eye] != ~0ull && g_frame - g_vwFrame[eye] <= kRecentFrames;
+    }
+    gamecam::onCameraBlock(seen, eyes, g_xrOk && !g_flat && !g_flatOnly);
 }
 
 // OpenXR mode: rebuild the whole camera from the headset pose.
@@ -253,8 +263,7 @@ static bool patchCameraBlockXR(float *f, int eye, bool patchCamPos) {
         g_cplNew = true;
         g_cplMode = f[27] < 6.0f ? 0 : (f[27] < 15.0f ? 1 : 2);
         g_camF27 = f[27];
-        g_camF5 = f[5];
-        probeGameCamera(f);
+        followGameCamera(f);
     }
     if (eye == 0) {
         for (int j = 0; j < 3; j++) {
