@@ -54,7 +54,7 @@ python tools/lint.py --update-baseline  # after paying down debt (see below)
 - **Formatting** (`.clang-format`): every C++ file, whole files. Format-on-save and the hooks keep it so.
 - **Markdown** (`.pymarkdown.json`): every `.md` file; prose wrapped at 120 columns, blank lines around headings,
   lists and code blocks, a language on every code block.
-- **Repository checks** (`tools/check_repo.py`): files under 400 lines; every `src/mod` section file included once by
+- **Repository checks** (`tools/check_repo.py`): every `src/mod` section file included once by
   `vrprobe.cpp`; every module source listed in `CMakeLists.txt`; each file in `src` starts with `// <name> - <what it
   is>.`; every source file described in `docs/architecture.md`; every path the documents name exists; UTF-8, LF line
   endings (`.gitattributes` keeps every checkout LF), no tabs or trailing spaces.
@@ -151,8 +151,9 @@ and clang-tidy report unused and unreachable code; never silence those reports.
 - **Behaviour stays the same unless the change is meant to alter it.** Players tune their setups through many settings;
   a silent change in feel (head coupling, cab lock, smoothing) is a bug even if nothing crashes.
 - **Separate commits for separate kinds of change.** Refactors (moves, renames, splits) apart from behaviour changes.
-- **Small files and functions.** Files under 400 lines, functions under 80 lines and a cognitive complexity of 25 (both
-  enforced); split by concern into named steps.
+- **Small functions, files with one concern.** Functions stay under 80 lines and a cognitive complexity of 25
+  (enforced); split them into named steps. Files have no size limit, but a file of several hundred lines usually mixes
+  concerns: check that, and split it by concern when it does.
 - **Per-frame code stays cheap.** The camera patch, draw hooks and stereo replay run for every draw or camera block of
   every frame, for both eyes, at 90 Hz or more: no allocations, file I/O or unbounded logging there.
 - **Logging is rate-limited** (a counter or a frame interval), so `vrprobe.log` never fills with one message.

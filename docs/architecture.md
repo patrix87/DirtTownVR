@@ -296,7 +296,7 @@ ctest --test-dir build -C Release --output-on-failure
 `python tools/lint.py` runs four checks (install the pinned tools once with `python -m pip install -r
 tools/requirements-lint.txt`):
 
-- `tools/check_repo.py`: file sizes, the mod's include list, CMake source lists, file headers, documentation drift
+- `tools/check_repo.py`: the mod's include list, CMake source lists, file headers, documentation drift
   (every source file in the source map above, every path the documents name exists), text hygiene;
 - `clang-format` (`.clang-format`) on every C++ file;
 - `pymarkdown` (`.pymarkdown.json`) on the Markdown documents;

@@ -1,4 +1,4 @@
-"""Repository checks that the compiler and clang-tidy cannot do: file sizes, the mod's include list, the CMake source lists,
+"""Repository checks that the compiler and clang-tidy cannot do: the mod's include list, the CMake source lists,
 file headers and text hygiene. Run from anywhere: python tools/check_repo.py. Exit code 1 when a check fails.
 """
 import pathlib
@@ -7,7 +7,6 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAX_LINES = 400  # AGENTS.md: files under about 400 lines
 CODE_SUFFIXES = {".cpp", ".h", ".inl"}
 SOURCE_SUFFIXES = CODE_SUFFIXES | {".asm"}  # the files of src: headers, source map, CMake lists
 TEXT_SUFFIXES = SOURCE_SUFFIXES | {".py", ".yml", ".rc", ".json"}
@@ -49,15 +48,6 @@ def check_text(files):
                 fail(f"{rel(p)}:{i}", "tab character (indent with spaces)")
             if line.rstrip() != line.rstrip(b"\r"):
                 fail(f"{rel(p)}:{i}", "trailing whitespace")
-
-
-def check_sizes(files, sizes):
-    """Files over MAX_LINES are recorded as "file-lines" debt in sizes; tools/lint.py compares them with the baseline."""
-    for p in files:
-        if p.suffix in CODE_SUFFIXES and rel(p).startswith(("src/", "tests/")):
-            n = p.read_text(encoding="utf-8").count("\n")
-            if n > MAX_LINES:
-                sizes[("file-lines", rel(p))] = n
 
 
 def check_docs(files):
@@ -122,30 +112,14 @@ def check_cmake_lists(files):
                 fail(r, "not listed in CMakeLists.txt")
 
 
-def main(sizes=None):
-    """sizes: a dict to receive the file-lines debt (tools/lint.py). Run on its own, files over the limit fail unless the
-    baseline allows their size."""
-    standalone = sizes is None
-    sizes = {} if standalone else sizes
+def main():
     errors.clear()
     files = repo_files()
     check_text(files)
-    check_sizes(files, sizes)
     check_headers(files)
     check_mod_includes(files)
     check_cmake_lists(files)
     check_docs(files)
-    if standalone:
-        base = {}
-        bl = ROOT / "tools/lint_baseline.txt"
-        if bl.exists():
-            for line in bl.read_text(encoding="utf-8").splitlines():
-                if line.strip() and not line.startswith("#"):
-                    count, check, path = line.split(maxsplit=2)
-                    base[(check, path)] = int(count)
-        for key, n in sorted(sizes.items()):
-            if n > base.get(key, 0):
-                fail(key[1], f"{n} lines (limit {MAX_LINES}): split it by concern")
     for e in errors:
         print(e)
     print(f"check_repo: {len(errors)} problem(s)" if errors else "check_repo: ok")

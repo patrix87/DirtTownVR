@@ -6,7 +6,7 @@
                                           debt: the counts may only go down)
   python tools/lint.py --only checks,format,docs,tidy
 
-  checks  tools/check_repo.py: file sizes, the mod's include list, CMake source lists, file headers, documentation
+  checks  tools/check_repo.py: the mod's include list, CMake source lists, file headers, documentation
           references, text hygiene.
   format  clang-format (.clang-format) on every C++ file in src and tests: any difference fails.
   docs    pymarkdown (.pymarkdown.json) on every Markdown file.
@@ -94,7 +94,7 @@ def read_baseline():
 def write_baseline(counts):
     lines = ["# Lint debt: findings the code had when the checks were turned on, per check and file. tools/lint.py fails",
              "# when a count goes up, and when one goes down without this file being updated (--update-baseline), so the",
-             "# debt only shrinks. file-lines: the line count of a file over the limit. Never add entries by hand."]
+             "# debt only shrinks. Never add entries by hand."]
     for (check, path), n in sorted(counts.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         lines.append(f"{n} {check} {path}")
     BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
@@ -117,11 +117,11 @@ def compare(counts, base, kinds):
 
 
 # ---- steps ----
-def run_checks(base, counts):
+def run_checks():
     print("== repo checks")
-    ok = check_repo.main(sizes=counts) == 0
+    ok = check_repo.main() == 0
     problems.extend(check_repo.errors)
-    return compare(counts, base, lambda c: c == "file-lines") and ok
+    return ok
 
 
 def run_format(fix):
@@ -226,13 +226,13 @@ def run_tidy(jobs, base, counts):
                         findings[(check, check_repo.rel(path), int(m.group(2)), int(m.group(3)))] = m.group(4)
     for (check, path, _, _) in findings:
         counts[(check, path)] = counts.get((check, path), 0) + 1
-    ok = compare(counts, base, lambda c: c != "file-lines")
-    over = {k for k in counts if k[0] != "file-lines" and counts[k] > base.get(k, 0)}
+    ok = compare(counts, base, lambda c: True)
+    over = {k for k in counts if counts[k] > base.get(k, 0)}
     for (check, path, line, col), msg in sorted(findings.items(), key=lambda kv: (kv[0][1], kv[0][2])):
         if (check, path) in over:
             problem(f"{path}:{line}:{col}: {msg} [{check}]")
-    total = sum(v for k, v in counts.items() if k[0] != "file-lines")
-    debt = sum(v for k, v in base.items() if k[0] != "file-lines")
+    total = sum(counts.values())
+    debt = sum(base.values())
     print(f"{len(units)} files checked, {total} finding(s), baseline {debt}")
     return ok
 
@@ -254,12 +254,12 @@ def main():
     if "docs" in steps:
         ok &= run_docs()
     if "checks" in steps:
-        ok &= run_checks(base, counts)
+        ok &= run_checks()
     if "tidy" in steps:
         ok &= run_tidy(a.jobs, base, counts)
     if a.update_baseline:
-        if not {"checks", "tidy"} <= steps:
-            sys.exit("lint: --update-baseline needs the checks and tidy steps")
+        if "tidy" not in steps:
+            sys.exit("lint: --update-baseline needs the tidy step")
         grew = [k for k in counts if counts[k] > base.get(k, 0)]
         if BASELINE.exists() and grew:
             sys.exit(f"lint: baseline not updated: {len(grew)} count(s) went up; fix those first")

@@ -1,6 +1,6 @@
 # Lint debt: findings the code had when the checks were turned on, per check and file. tools/lint.py fails
 # when a count goes up, and when one goes down without this file being updated (--update-baseline), so the
-# debt only shrinks. file-lines: the line count of a file over the limit. Never add entries by hand.
+# debt only shrinks. Never add entries by hand.
 4 cert-err33-c src/common/keys.h
 5 readability-identifier-length src/common/keys.h
 2 readability-magic-numbers src/common/keys.h
@@ -71,7 +71,6 @@
 39 readability-magic-numbers src/mod/cockpit/cab_lock.inl
 14 readability-identifier-length src/mod/cockpit/cab_lock_in.inl
 18 readability-magic-numbers src/mod/cockpit/cab_lock_in.inl
-464 file-lines src/mod/cockpit/cab_parts.inl
 4 readability-function-cognitive-complexity src/mod/cockpit/cab_parts.inl
 1 readability-function-size src/mod/cockpit/cab_parts.inl
 59 readability-identifier-length src/mod/cockpit/cab_parts.inl
@@ -82,7 +81,6 @@
 51 readability-identifier-length src/mod/cockpit/cab_tracking.inl
 49 readability-magic-numbers src/mod/cockpit/cab_tracking.inl
 9 cert-err33-c src/mod/cockpit/head_coupling.inl
-432 file-lines src/mod/cockpit/head_coupling.inl
 2 readability-function-cognitive-complexity src/mod/cockpit/head_coupling.inl
 2 readability-function-size src/mod/cockpit/head_coupling.inl
 50 readability-identifier-length src/mod/cockpit/head_coupling.inl
@@ -105,13 +103,11 @@
 2 readability-magic-numbers src/mod/core/log.inl
 1 bugprone-signed-bitwise src/mod/core/settings_io.inl
 22 cert-err33-c src/mod/core/settings_io.inl
-479 file-lines src/mod/core/settings_io.inl
 2 readability-function-cognitive-complexity src/mod/core/settings_io.inl
 2 readability-function-size src/mod/core/settings_io.inl
 41 readability-identifier-length src/mod/core/settings_io.inl
 137 readability-magic-numbers src/mod/core/settings_io.inl
 336 cppcoreguidelines-avoid-non-const-global-variables src/mod/core/settings_state.inl
-569 file-lines src/mod/core/settings_state.inl
 13 readability-identifier-length src/mod/core/settings_state.inl
 79 readability-magic-numbers src/mod/core/settings_state.inl
 1 readability-function-cognitive-complexity src/mod/diagnostics/elevation.inl
@@ -170,7 +166,6 @@
 7 bugprone-signed-bitwise src/mod/input/controllers.inl
 4 cert-err33-c src/mod/input/controllers.inl
 17 cppcoreguidelines-avoid-non-const-global-variables src/mod/input/controllers.inl
-609 file-lines src/mod/input/controllers.inl
 2 readability-function-cognitive-complexity src/mod/input/controllers.inl
 2 readability-function-size src/mod/input/controllers.inl
 49 readability-identifier-length src/mod/input/controllers.inl
@@ -199,7 +194,6 @@
 46 readability-identifier-length src/mod/render/capture.inl
 5 readability-magic-numbers src/mod/render/capture.inl
 8 cppcoreguidelines-avoid-non-const-global-variables src/mod/render/draw_blocks.inl
-434 file-lines src/mod/render/draw_blocks.inl
 3 readability-function-cognitive-complexity src/mod/render/draw_blocks.inl
 2 readability-function-size src/mod/render/draw_blocks.inl
 63 readability-identifier-length src/mod/render/draw_blocks.inl
@@ -211,7 +205,6 @@
 24 readability-magic-numbers src/mod/render/foveation.inl
 9 bugprone-signed-bitwise src/mod/render/stereo_replay.inl
 14 cppcoreguidelines-avoid-non-const-global-variables src/mod/render/stereo_replay.inl
-638 file-lines src/mod/render/stereo_replay.inl
 2 readability-function-cognitive-complexity src/mod/render/stereo_replay.inl
 2 readability-function-size src/mod/render/stereo_replay.inl
 59 readability-identifier-length src/mod/render/stereo_replay.inl
@@ -226,14 +219,12 @@
 23 readability-magic-numbers src/mod/telemetry/ffb_devices.inl
 5 cert-err33-c src/mod/telemetry/force_feedback.inl
 2 cppcoreguidelines-init-variables src/mod/telemetry/force_feedback.inl
-513 file-lines src/mod/telemetry/force_feedback.inl
 1 readability-function-cognitive-complexity src/mod/telemetry/force_feedback.inl
 1 readability-function-size src/mod/telemetry/force_feedback.inl
 45 readability-identifier-length src/mod/telemetry/force_feedback.inl
 99 readability-magic-numbers src/mod/telemetry/force_feedback.inl
 2 cert-err33-c src/mod/telemetry/simhub.inl
 3 cppcoreguidelines-avoid-non-const-global-variables src/mod/telemetry/simhub.inl
-428 file-lines src/mod/telemetry/simhub.inl
 2 readability-function-cognitive-complexity src/mod/telemetry/simhub.inl
 2 readability-function-size src/mod/telemetry/simhub.inl
 54 readability-identifier-length src/mod/telemetry/simhub.inl
@@ -243,7 +234,6 @@
 1 readability-function-size src/mod/ui/loading_screen.inl
 21 readability-identifier-length src/mod/ui/loading_screen.inl
 43 readability-magic-numbers src/mod/ui/loading_screen.inl
-477 file-lines src/mod/ui/music_cab.inl
 3 readability-function-cognitive-complexity src/mod/ui/music_cab.inl
 1 readability-function-size src/mod/ui/music_cab.inl
 96 readability-identifier-length src/mod/ui/music_cab.inl
@@ -256,13 +246,11 @@
 80 readability-magic-numbers src/mod/ui/music_card.inl
 4 bugprone-signed-bitwise src/mod/ui/options_panel.inl
 8 cert-err33-c src/mod/ui/options_panel.inl
-521 file-lines src/mod/ui/options_panel.inl
 1 readability-function-cognitive-complexity src/mod/ui/options_panel.inl
 1 readability-function-size src/mod/ui/options_panel.inl
 90 readability-identifier-length src/mod/ui/options_panel.inl
 356 readability-magic-numbers src/mod/ui/options_panel.inl
 1 bugprone-signed-bitwise src/mod/ui/panel_adjust.inl
-449 file-lines src/mod/ui/panel_adjust.inl
 2 readability-function-cognitive-complexity src/mod/ui/panel_adjust.inl
 2 readability-function-size src/mod/ui/panel_adjust.inl
 11 readability-identifier-length src/mod/ui/panel_adjust.inl
@@ -274,7 +262,6 @@
 14 readability-magic-numbers src/mod/ui/panel_input.inl
 1 bugprone-signed-bitwise src/mod/ui/panel_items.inl
 209 cert-err33-c src/mod/ui/panel_items.inl
-567 file-lines src/mod/ui/panel_items.inl
 1 readability-function-cognitive-complexity src/mod/ui/panel_items.inl
 1 readability-function-size src/mod/ui/panel_items.inl
 23 readability-identifier-length src/mod/ui/panel_items.inl
@@ -311,7 +298,6 @@
 6 readability-identifier-length src/music/music_internal.h
 1 readability-magic-numbers src/music/music_internal.h
 2 bugprone-signed-bitwise src/music/player.cpp
-416 file-lines src/music/player.cpp
 2 readability-function-cognitive-complexity src/music/player.cpp
 2 readability-function-size src/music/player.cpp
 26 readability-identifier-length src/music/player.cpp
@@ -320,7 +306,6 @@
 1 readability-magic-numbers src/music/player.h
 3 bugprone-signed-bitwise src/music/player_input.cpp
 1 cert-err33-c src/music/player_input.cpp
-436 file-lines src/music/player_input.cpp
 3 readability-function-cognitive-complexity src/music/player_input.cpp
 1 readability-function-size src/music/player_input.cpp
 34 readability-identifier-length src/music/player_input.cpp
