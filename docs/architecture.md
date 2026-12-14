@@ -5,12 +5,12 @@ is in `CHANGELOG.md`.
 
 ## The pieces
 
-The repository builds four things. Each part has its own folder under `src`, and `src/xr` and `src/music` are static
-libraries linked into the mod:
+The repository builds four things. Each part has its own folder under `src`, and `src/xr`, `src/music` and `src/gamecam`
+are static libraries linked into the mod:
 
 | Output | Source | What it is |
 | --- | --- | --- |
-| `mod\vrprobe.dll` | `src/mod`, `src/xr`, `src/music` | The mod. The game loads it in place of SDL. |
+| `mod\vrprobe.dll` | `src/mod`, `src/xr`, `src/music`, `src/gamecam` | The mod. The game loads it in place of SDL. |
 | `mod\SDL3_real.dll` | SDL 3.4.0 (fetched), plus a small patch from `CMakeLists.txt` | The real SDL, which the mod forwards to. |
 | `DirtTown vr launcher.exe` | `src/launcher` | The installer and launcher for VR. |
 | `DirtTown SimHub FFB.exe` | the same `src/launcher`, built with `DT_FLAT=1` | The launcher and settings window for the flat (no headset) edition. |
@@ -163,6 +163,24 @@ Local files and internet radio behind `music.h` (`namespace music`). Commands go
 | `player_input.cpp` | Media Foundation for local files, the MP3 / AAC decoder for radio |
 | `radio.cpp`, `radio_stream.h` | HTTP helpers, playlists, the download thread with ICY titles, the stream Media Foundation reads |
 | `frames.h` | MP3 / ADTS frame parsing (unit tested) |
+
+### `src/gamecam`: the game camera probe
+
+Finds the game's own camera struct in its memory, so the camera can later be set from the headset instead of steered
+with injected mouse movement. At this stage it only searches and logs (`gamecam:` lines in `vrprobe.log`); it writes
+nothing. The struct layout (position as four doubles, then yaw, pitch, FOV, near and far) comes from the
+dirttown-vr-mod project, which hooked the game's renderer at fixed code signatures; this module looks for the data
+instead, so it does not depend on the game build. `patchCameraBlockXR` hands it the game camera of every frame
+(`probeGameCamera`).
+
+| File | What |
+| --- | --- |
+| `gamecam.h` | the public API: the observed camera, `onCameraBlock`, `observe` (the camera from a scene-constants block) |
+| `gamecam_internal.h` | what the files share: a candidate, the game image, the search and stack functions |
+| `camera_match.h` | the struct layout and the tests a candidate must pass (unit tested) |
+| `gamecam.cpp` | the schedule (when to search), tracking the candidates every other frame, the log |
+| `memory_scan.cpp` | the background search of the game's writable memory |
+| `stack_scan.cpp` | the struct on the game thread's stack, and the game functions on the call chain of the camera upload |
 
 ### `src/launcher`: the launcher
 

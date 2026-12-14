@@ -29,6 +29,7 @@ static void maybeInitXr() {  // called without the lock, after the eye textures 
         return;
     }
     vrxr::setLogger(xrLogSink);
+    gamecam::setLogger(xrLogSink);
     vrxr::setLoadingScreen(loadingRender, g_loadScr);
     vrxr::setBackend(iniF("backend_openvr", 0.0f) > 0.5f ? 1 : 0);
     logElevation("at VR start");

@@ -129,8 +129,18 @@ add_library(dtvr_music STATIC
     "${SRC}/music/player_input.cpp")
 target_include_directories(dtvr_music PUBLIC "${SRC}/music")
 target_link_libraries(dtvr_music PUBLIC mfplat mfreadwrite mfuuid xaudio2 winhttp propsys ole32 shell32 shlwapi)
+# Game camera probe (src/gamecam): finds the game's camera struct in its memory; searches and logs only
+add_library(dtvr_gamecam STATIC
+    "${SRC}/gamecam/gamecam.h"
+    "${SRC}/gamecam/gamecam_internal.h"
+    "${SRC}/gamecam/camera_match.h"
+    "${SRC}/gamecam/gamecam.cpp"
+    "${SRC}/gamecam/memory_scan.cpp"
+    "${SRC}/gamecam/stack_scan.cpp")
+target_include_directories(dtvr_gamecam PUBLIC "${SRC}/gamecam")
+
 # static libraries stay out of the release layout in $<CONFIG>
-set_target_properties(dtvr_xr dtvr_music PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+set_target_properties(dtvr_xr dtvr_music dtvr_gamecam PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 # The mod (src/mod): vrprobe.dll, loaded by the game in place of SDL. vrprobe.cpp is the only file compiled: it includes
 # the section files (*.inl) in order. They are listed so IDEs show them; they are not compiled on their own.
@@ -142,7 +152,7 @@ target_include_directories(vrprobe PRIVATE
   ${sdl3_SOURCE_DIR}/include
   ${sdl3_SOURCE_DIR}/src
   ${sdl3_SOURCE_DIR}/src/dynapi)
-target_link_libraries(vrprobe PRIVATE dtvr_xr dtvr_music gdiplus ws2_32 pdh)
+target_link_libraries(vrprobe PRIVATE dtvr_xr dtvr_music dtvr_gamecam gdiplus ws2_32 pdh)
 if(MSVC)
   # openvr_api.dll is loaded on demand: the mod still starts (OpenXR) when the file is missing
   target_link_libraries(vrprobe PRIVATE delayimp)
@@ -205,7 +215,7 @@ endif()
 # so without this the code is built at /W1. _CRT_SECURE_NO_WARNINGS: the standard C functions (fopen, sscanf, strncpy...) are
 # used on purpose; MSVC's *_s replacements are not portable. CI builds with DTVR_WARNINGS_AS_ERRORS=ON.
 option(DTVR_WARNINGS_AS_ERRORS "Treat compiler warnings in the project's own code as errors" OFF)
-set(DTVR_OWN_TARGETS vrprobe dtvr_xr dtvr_music DirtTownVR DirtTownFlat)
+set(DTVR_OWN_TARGETS vrprobe dtvr_xr dtvr_music dtvr_gamecam DirtTownVR DirtTownFlat)
 if(TARGET dtvr_tests)
   list(APPEND DTVR_OWN_TARGETS dtvr_tests)
 endif()

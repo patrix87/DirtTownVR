@@ -114,7 +114,7 @@ def check_cmake_lists(files):
     cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
     for p in files:
         r = rel(p)
-        if p.suffix in {".cpp", ".h"} and r.startswith(("src/xr/", "src/music/", "src/launcher/")):
+        if p.suffix in {".cpp", ".h"} and r.startswith(("src/xr/", "src/music/", "src/gamecam/", "src/launcher/")):
             if '"${SRC}/' + r[len("src/"):] + '"' not in cmake:
                 fail(r, "not listed in CMakeLists.txt")
 

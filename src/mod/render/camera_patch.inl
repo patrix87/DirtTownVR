@@ -194,6 +194,15 @@ static void writeCameraBlock(float *f, int eye, bool patchCamPos, const float (&
     }  // centre ray, ray basis
 }
 
+// Camera probe (src/gamecam): the game camera of this frame, before the mod changes the block.
+static void probeGameCamera(const float *block) {
+    gamecam::Observed seen = gamecam::observe(block);
+    seen.frame = g_frame;
+    seen.inVehicle = g_inVeh;
+    seen.cameraMode = g_cplMode;
+    gamecam::onCameraBlock(seen);
+}
+
 // OpenXR mode: rebuild the whole camera from the headset pose.
 //   V_eye = Q^T * V_game, eye offset in view space e (recentered head frame), M' = P_sym * [V_eye | -Q^T e].
 // P_sym is the same reversed-Z infinite projection the game uses (near kept), with the headset's symmetric frustum.
@@ -245,6 +254,7 @@ static bool patchCameraBlockXR(float *f, int eye, bool patchCamPos) {
         g_cplMode = f[27] < 6.0f ? 0 : (f[27] < 15.0f ? 1 : 2);
         g_camF27 = f[27];
         g_camF5 = f[5];
+        probeGameCamera(f);
     }
     if (eye == 0) {
         for (int j = 0; j < 3; j++) {

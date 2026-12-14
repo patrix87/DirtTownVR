@@ -34,6 +34,7 @@
 
 #include "vrxr.h"
 #include "music.h"
+#include "gamecam.h"
 #include "../common/keys.h"
 #include "mathutil.h"
 #include "history.h"

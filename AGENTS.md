@@ -98,6 +98,7 @@ and a one-frame trace with F9 (`vrprobe_frame_N.txt`).
 | `src/mod` | the mod (`vrprobe.dll`) | one translation unit: `vrprobe.cpp` includes the `.inl` section files in order |
 | `src/xr` | headset backend, OpenXR and OpenVR (`vrxr.h`) | separate `.cpp` files; shared internals in `xr_internal.h` |
 | `src/music` | music player and radio (`music.h`) | separate `.cpp` files; shared internals in `music_internal.h` |
+| `src/gamecam` | the game camera probe (`gamecam.h`) | separate `.cpp` files; shared internals in `gamecam_internal.h` |
 | `src/launcher` | the launcher, built twice (VR and flat with `DT_FLAT`) | separate `.cpp` files; shared internals in `launcher_internal.h` |
 | `src/common` | code shared by the mod and the launcher | headers |
 | `tests` | unit tests | `dtvr_tests`, every `tests/*.cpp` |
@@ -113,14 +114,16 @@ section can only use what earlier sections declare:
 - Most mod state is guarded by `Lock` (an `SRWLOCK`, `core/log.inl`). Code on other threads (SimHub, force feedback,
   overlay drawing, music) takes it, or uses the copies those threads are given.
 
-The target is the structure of `src/xr` and `src/music`: separately compiled modules that own their state behind a small
-header. Move a feature there when you rework it; do not add new globals or new section files when a module will do.
+The target is the structure of `src/xr`, `src/music` and `src/gamecam`: separately compiled modules that own their
+state behind a small header. Move a feature there when you rework it; do not add new globals or new section files when a
+module will do.
 
 ### The separately compiled modules
 
-In `src/xr`, `src/music` and `src/launcher`, each `.cpp` covers one concern. Anything used by more than one file is
-declared in the module's `*_internal.h`; everything else is `static` in its file. Only the public header (`vrxr.h`,
-`music.h`) is used from outside. New files are listed in `CMakeLists.txt`.
+In `src/xr`, `src/music`, `src/gamecam` and `src/launcher`, each `.cpp` covers one concern. Anything used by more than
+one file is declared in the module's `*_internal.h`; everything else is `static` in its file (or in an unnamed
+namespace). Only the public header (`vrxr.h`, `music.h`, `gamecam.h`) is used from outside. New files are listed in
+`CMakeLists.txt`.
 
 ## Documentation
 
