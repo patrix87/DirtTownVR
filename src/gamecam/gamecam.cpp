@@ -10,10 +10,7 @@ namespace {
 
 constexpr std::uint32_t kSettleFrames = 300;   // headset frames of play before looking (the game has settled)
 constexpr std::uint64_t kInspectFrames = 120;  // frames the candidate functions are watched
-constexpr std::uint32_t kMaxAttempts = 3;      // another try in another camera kind, then the head coupling stays
 constexpr std::size_t kLineChars = 512;
-constexpr float kRotationMatch = 0.01f;  // the game's rotation against viewFromAngles of its yaw and pitch
-constexpr double kPercent = 100.0;
 
 enum class Phase : std::uint8_t {
     waiting,
@@ -34,12 +31,9 @@ struct State {
     int lastMode = -1;
     bool lastInVehicle = false;
     std::uint32_t settled = 0;
-    std::uint32_t attempts = 0;
     CallChain chain{};
     std::size_t chainCount = 0;
     std::uint64_t inspectStart = 0;
-    std::uint32_t rotationChecks = 0;
-    std::uint32_t rotationMatches = 0;
 };
 
 State &state() {
@@ -53,7 +47,6 @@ void logStart() {
             image.timeStamp);
 }
 
-// A new camera kind is another chance for a search that found nothing.
 void noteCameraKind(State &probe, const Observed &seen) {
     if (seen.cameraMode == probe.lastMode && seen.inVehicle == probe.lastInVehicle) {
         return;
@@ -62,12 +55,9 @@ void noteCameraKind(State &probe, const Observed &seen) {
     probe.lastInVehicle = seen.inVehicle;
     logLine("gamecam: camera mode %d, %s (frame %" PRIu64 ")", seen.cameraMode,
             seen.inVehicle ? "in a vehicle" : "on foot", seen.frame);
-    if (probe.phase == Phase::off && probe.attempts < kMaxAttempts) {
-        probe.phase = Phase::waiting;
-        probe.settled = 0;
-    }
 }
 
+// Nothing found: the log says why (a game update changed the renderer), and the head coupling stays in use.
 void giveUp(State &probe, const char *why) {
     removeHooks();
     probe.phase = Phase::off;
@@ -76,8 +66,7 @@ void giveUp(State &probe, const char *why) {
 
 // Inside the camera upload: the game functions above it are the candidates for the renderer.
 void startInspection(State &probe, const Observed &seen) {
-    probe.attempts++;
-    logLine("gamecam: looking for the renderer (attempt %" PRIu32 ", camera mode %d)", probe.attempts, seen.cameraMode);
+    logLine("gamecam: looking for the renderer (camera mode %d)", seen.cameraMode);
     probe.chainCount = gameCallChain(probe.chain);
     if (probe.chainCount == 0 || !inspect(probe.chain, probe.chainCount)) {
         giveUp(probe, "no game function could be hooked");
@@ -85,15 +74,6 @@ void startInspection(State &probe, const Observed &seen) {
     }
     probe.phase = Phase::inspecting;
     probe.inspectStart = seen.frame;
-    probe.rotationChecks = 0;
-    probe.rotationMatches = 0;
-}
-
-void checkRotation(State &probe, const Observed &seen) {
-    float rebuilt[kMatrixFloats] = {};
-    viewFromAngles(seen.yawRad, seen.pitchRad, rebuilt);
-    probe.rotationChecks++;
-    probe.rotationMatches += rotationDifference(rebuilt, seen.view) <= kRotationMatch ? 1U : 0U;
 }
 
 void finishInspection(State &probe, const Observed &seen) {
@@ -105,16 +85,13 @@ void finishInspection(State &probe, const Observed &seen) {
                 probe.chain[slot].begin, static_cast<double>(stats[slot].calls) / static_cast<double>(frames),
                 stats[slot].matches[0], stats[slot].matches[1], stats[slot].matches[2], stats[slot].matches[3]);
     }
-    logLine("gamecam:   the game's rotation was its yaw and pitch in %.0f%% of %" PRIu32 " frames",
-            kPercent * static_cast<double>(probe.rotationMatches) / static_cast<double>(probe.rotationChecks),
-            probe.rotationChecks);
     const Choice choice = chooseCameraFunction(stats, probe.chainCount, frames);
     if (!choice.found) {
         giveUp(probe, "no function on the call chain takes the camera");
         return;
     }
-    resetSwap();
     keepCameraHook(choice.slot, choice.argument);
+    startSwap();
     probe.phase = Phase::swapping;
     logLine("gamecam: camera hook on game+0x%" PRIx32 " (argument %zu): the renderer gets the headset's camera",
             probe.chain[choice.slot].begin, choice.argument + 1);
@@ -129,16 +106,12 @@ void step(State &probe, const Observed &seen, const EyeViews &eyes, bool vrActiv
             }
             break;
         case Phase::inspecting:
-            checkRotation(probe, seen);
             if (seen.frame - probe.inspectStart >= kInspectFrames) {
                 finishInspection(probe, seen);
             }
             break;
         case Phase::swapping:
             updateSwap(seen, eyes, vrActive);
-            if (swapFailed()) {
-                giveUp(probe, "camera hook off");  // another camera kind tries again, within kMaxAttempts
-            }
             break;
         case Phase::off:
         default:

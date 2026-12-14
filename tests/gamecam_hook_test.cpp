@@ -98,6 +98,7 @@ TEST(gamecam_hook_finds_and_swaps_the_camera_argument) {
     CHECK(seen().yaw == kGameYaw);  // inspection changes nothing
 
     gamecam::keepCameraHook(0, kCameraArgument);
+    gamecam::startSwap();
     gamecam::updateSwap(observed(), eyes(), true);
     callThroughPointer(cam, kTime);
     CHECK_NEAR(seen().yaw, kEyeYaw, kTolerance);  // the renderer looked where the eyes look

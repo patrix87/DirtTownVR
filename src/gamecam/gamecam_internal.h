@@ -55,9 +55,8 @@ void keepCameraHook(std::size_t slot, std::size_t argument);  // the other hooks
 void removeHooks();
 
 // camera_swap.cpp: the camera the renderer gets (game thread)
-void swapCamera(Registers &registers, std::size_t argument);                 // from the kept hook, at every call
+void startSwap();                                                            // the renderer is hooked
+void swapCamera(Registers &registers, std::size_t argument);                 // from the hook, at every call
 void updateSwap(const Observed &seen, const EyeViews &eyes, bool vrActive);  // at the first camera block of a frame
-bool swapFailed();  // the swapped camera stopped reaching the renderer: the hook should go
-void resetSwap();   // a new hook starts with no swaps and no failure
 
 }  // namespace gamecam

@@ -186,10 +186,9 @@ module finds it at run time instead, so a game update does not break it:
    (`detours.cpp`)?
 3. The deepest function that gets the camera in the same argument on nearly every call, at most four times a frame, is
    the renderer (`hook_choice.h`); the other hooks go. In build 27366926 that is game+0xc5b4a0, camera in r9.
-4. At every call of the renderer the camera argument is pointed at the copy (`camera_swap.cpp`). The camera blocks show
-   whether the renderer used it (a block can show the frame before's swap, which counts too); if over 300 frames they
-   mostly did not, the hook goes, the head coupling is used again, and the next camera kind looks again (three tries
-   in all). Nothing is swapped in flat mode.
+4. At every call of the renderer whose argument is the game camera (not a preview or mirror camera), that argument is
+   pointed at the copy (`camera_swap.cpp`). Nothing is swapped in flat mode. If the renderer is not found (a game update
+   changed it), the log says what was seen and the head coupling stays in use until the module is fixed.
 5. `restoreGameRotation` puts the rotation of the game's own camera back into each camera block that shows one of the
    last two swaps, so the mouse and stick turn the view as a body turn and the rest of the mod works as before.
 
@@ -208,7 +207,7 @@ original function with the stack untouched, whatever its signature. Everything i
 | `call_chain.cpp` | the game functions on the call chain of the camera upload |
 | `detours.cpp` | the MinHook hooks and what a hooked call does: inspect its arguments, or swap the camera |
 | `detour_thunks.asm` | the hooks' entry points: save the argument registers, call C++, jump to the original |
-| `camera_swap.cpp` | the copy the renderer gets, checking it reached the camera blocks, direct control |
+| `camera_swap.cpp` | the copy the renderer gets, the game's rotation for the camera blocks, direct control |
 
 ### `src/launcher`: the launcher
 
