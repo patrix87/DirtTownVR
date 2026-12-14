@@ -186,11 +186,12 @@ module finds it at run time instead, so a game update does not break it:
    (`detours.cpp`)?
 3. The deepest function that gets the camera in the same argument on nearly every call, at most four times a frame, is
    the renderer (`hook_choice.h`); the other hooks go. In build 27366926 that is game+0xc5b4a0, camera in r9.
-4. At every call of the renderer the camera argument is pointed at the copy (`camera_swap.cpp`). The next camera block
-   shows whether the renderer used it; if over 300 frames it mostly did not, the hook goes and the head coupling is used
-   again. Nothing is swapped in flat mode.
-5. `restoreGameRotation` puts the rotation of the game's own camera back into each camera block that shows the
-   headset's direction, so the mouse and stick turn the view as a body turn and the rest of the mod works as before.
+4. At every call of the renderer the camera argument is pointed at the copy (`camera_swap.cpp`). The camera blocks show
+   whether the renderer used it (a block can show the frame before's swap, which counts too); if over 300 frames they
+   mostly did not, the hook goes, the head coupling is used again, and the next camera kind looks again (three tries
+   in all). Nothing is swapped in flat mode.
+5. `restoreGameRotation` puts the rotation of the game's own camera back into each camera block that shows one of the
+   last two swaps, so the mouse and stick turn the view as a body turn and the rest of the mod works as before.
 
 The hooks run through `detour_thunks.asm`, which saves the argument registers, calls `gamecam_on_call` and jumps to the
 original function with the stack untouched, whatever its signature. Everything is logged as `gamecam:` lines in

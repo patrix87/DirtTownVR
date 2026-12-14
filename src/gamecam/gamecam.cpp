@@ -113,6 +113,7 @@ void finishInspection(State &probe, const Observed &seen) {
         giveUp(probe, "no function on the call chain takes the camera");
         return;
     }
+    resetSwap();
     keepCameraHook(choice.slot, choice.argument);
     probe.phase = Phase::swapping;
     logLine("gamecam: camera hook on game+0x%" PRIx32 " (argument %zu): the renderer gets the headset's camera",
@@ -136,8 +137,7 @@ void step(State &probe, const Observed &seen, const EyeViews &eyes, bool vrActiv
         case Phase::swapping:
             updateSwap(seen, eyes, vrActive);
             if (swapFailed()) {
-                probe.attempts = kMaxAttempts;
-                giveUp(probe, "the camera hook stopped working");
+                giveUp(probe, "camera hook off");  // another camera kind tries again, within kMaxAttempts
             }
             break;
         case Phase::off:

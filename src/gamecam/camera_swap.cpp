@@ -26,10 +26,20 @@ constexpr std::size_t kCameraAlign = 32;  // the game loads the position with 32
 // Direct control holds while the renderer got the headset's camera this recently: a camera kind whose renderer call
 // does not take the game camera falls back to the head coupling.
 constexpr std::uint64_t kDirectFrames = 2;
+constexpr std::uint32_t kMaxMismatchLogs = 8;
 
 struct Angles {
     float yaw = 0.0f;
     float pitch = 0.0f;
+};
+
+// One frame's swap: the camera the renderer got, and the game's own direction it replaced.
+struct Swap {
+    bool valid = false;
+    Angles written;
+    float writtenFov = 0.0f;
+    Angles base;
+    std::uint64_t frame = 0;  // Observed::frame of the camera block before it
 };
 
 struct SwapState {
@@ -38,20 +48,25 @@ struct SwapState {
     bool failed = false;
     Angles target;
     float targetFov = 0.0f;
-    Angles base;  // the game's own direction at the last swap
-    Angles written;
-    float writtenFov = 0.0f;
     float gameFov = 0.0f;
-    bool swapped = false;            // a swap has happened: base and written describe it
-    std::uint64_t swapFrame = 0;     // the frame of the last swap (Observed::frame of the camera block before it)
+    // The last two frames' swaps: a camera block can come from the frame before (the mod pushes a pass's last uniforms
+    // again, and the game can upload before it renders), and both must be recognised and restored.
+    Swap current;
+    Swap previous;
     std::uint64_t frame = 0;         // the frame of the last camera block
     bool swappedSinceBlock = false;  // ... since the last first-of-frame camera block
     std::uint32_t swaps = 0;
     std::uint32_t rejected = 0;  // calls whose argument was not the game camera
     std::uint32_t judged = 0;
     std::uint32_t effective = 0;
+    std::uint32_t mismatchLogs = 0;
     std::uint32_t summaries = 0;
 };
+
+bool shows(const Observed &block, const Swap &swap) {
+    return swap.valid && std::fabs(wrapRad(block.yawRad - swap.written.yaw)) <= kAngleMatchRad &&
+           std::fabs(block.pitchRad - swap.written.pitch) <= kAngleMatchRad;
+}
 
 SwapState &swapState() {
     static SwapState instance;
@@ -69,17 +84,27 @@ void judgeSwap(SwapState &state, const Observed &seen) {
     }
     state.swappedSinceBlock = false;
     state.judged++;
-    const bool fov = std::fabs(seen.fovYDeg - state.writtenFov) <= kFovMatchDeg;
-    const bool direction = std::fabs(wrapRad(seen.yawRad - state.written.yaw)) <= kAngleMatchRad &&
-                           std::fabs(seen.pitchRad - state.written.pitch) <= kAngleMatchRad;
-    state.effective += (fov && direction) ? 1U : 0U;
+    const bool current =
+        shows(seen, state.current) && std::fabs(seen.fovYDeg - state.current.writtenFov) <= kFovMatchDeg;
+    const bool previous =
+        shows(seen, state.previous) && std::fabs(seen.fovYDeg - state.previous.writtenFov) <= kFovMatchDeg;
+    state.effective += (current || previous) ? 1U : 0U;
+    if (!current && !previous && state.mismatchLogs < kMaxMismatchLogs) {
+        state.mismatchLogs++;
+        logLine("gamecam:   block without the swapped camera (frame %" PRIu64
+                "): yaw %.4f pitch %.4f fov %.2f; swapped "
+                "yaw %.4f pitch %.4f fov %.2f (frame %" PRIu64 "), before that yaw %.4f pitch %.4f fov %.2f",
+                seen.frame, seen.yawRad, seen.pitchRad, seen.fovYDeg, state.current.written.yaw,
+                state.current.written.pitch, state.current.writtenFov, state.current.frame, state.previous.written.yaw,
+                state.previous.written.pitch, state.previous.writtenFov);
+    }
     if (state.judged < kWindowFrames) {
         return;
     }
     if (ratio(state.effective, state.judged) < kMinEffectiveRatio) {
         state.failed = true;
-        logLine("gamecam: the swapped camera showed in only %" PRIu32 " of %" PRIu32 " frames: camera hook off",
-                state.effective, state.judged);
+        logLine("gamecam: the swapped camera showed in only %" PRIu32 " of %" PRIu32 " frames", state.effective,
+                state.judged);
     }
     state.judged = 0;
     state.effective = 0;
@@ -100,8 +125,8 @@ void logSwap(SwapState &state, const Observed &seen) {
     state.summaries++;
     logLine("gamecam: camera hook: %" PRIu32 " swaps, %" PRIu32 " calls with another camera, culling FOV %.1f deg "
             "(game's own %.1f), head %.0f deg from the game's direction, mode %d%s",
-            state.swaps, state.rejected, state.writtenFov, state.gameFov,
-            std::fabs(wrapRad(state.written.yaw - state.base.yaw)) * kDegPerRad, seen.cameraMode,
+            state.swaps, state.rejected, state.current.writtenFov, state.gameFov,
+            std::fabs(wrapRad(state.current.written.yaw - state.current.base.yaw)) * kDegPerRad, seen.cameraMode,
             state.enabled ? "" : " (not swapping: flat mode or no headset view)");
 }
 
@@ -123,12 +148,11 @@ void swapCamera(Registers &registers, std::size_t argument) {
     state.copy.pitch = state.target.pitch;
     state.copy.fov = std::max(state.targetFov, cam.fov);
     registers.integer[argument] = reinterpret_cast<std::uint64_t>(&state.copy);
-    state.base = Angles{cam.yaw, cam.pitch};
-    state.written = state.target;
-    state.writtenFov = state.copy.fov;
+    if (state.current.valid && state.current.frame != state.frame) {
+        state.previous = state.current;
+    }
+    state.current = Swap{true, state.target, state.copy.fov, Angles{cam.yaw, cam.pitch}, state.frame};
     state.gameFov = cam.fov;
-    state.swapped = true;
-    state.swapFrame = state.frame;
     state.swappedSinceBlock = true;
     state.swaps++;
 }
@@ -148,19 +172,25 @@ bool swapFailed() {
     return swapState().failed;
 }
 
+void resetSwap() {
+    swapState() = SwapState{};
+}
+
 bool directControl() {
     const SwapState &state = swapState();
-    return state.enabled && state.swapped && state.frame - state.swapFrame <= kDirectFrames;
+    return state.enabled && state.current.valid && state.frame - state.current.frame <= kDirectFrames;
 }
 
 bool gameRotation(const Observed &block, float (&view)[kMatrixFloats]) {
     const SwapState &state = swapState();
-    if (!state.swapped || std::fabs(wrapRad(block.yawRad - state.written.yaw)) > kAngleMatchRad ||
-        std::fabs(block.pitchRad - state.written.pitch) > kAngleMatchRad) {
-        return false;
+    for (const Swap *swap : {&state.current, &state.previous}) {
+        if (shows(block, *swap)) {
+            restoredRotation(block.view, swap->written.yaw, swap->written.pitch, swap->base.yaw, swap->base.pitch,
+                             view);
+            return true;
+        }
     }
-    restoredRotation(block.view, state.written.yaw, state.written.pitch, state.base.yaw, state.base.pitch, view);
-    return true;
+    return false;
 }
 
 }  // namespace gamecam
