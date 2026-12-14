@@ -13,9 +13,11 @@
 namespace gamecam {
 namespace {
 
-constexpr double kSwapToleranceM = 3.0;   // the game camera, not a preview or mirror camera (a vehicle at 60 m/s moves
-                                          // 1 m per game step)
-constexpr float kFovMatchDeg = 0.5f;      // the projection round-trip (1 / tan) keeps it within a hundredth
+constexpr double kSwapToleranceM = 3.0;  // the game camera, not a preview or mirror camera (a vehicle at 60 m/s moves
+                                         // 1 m per game step)
+// The game widens the FOV a little on its own (its 55 renders as 55.15, a swapped 130.3 as 132.1): the camera blocks
+// show at least the swapped FOV, less this rounding.
+constexpr float kFovSlackDeg = 0.1f;
 constexpr float kAngleMatchRad = 0.002f;  // the view rotation round-trip keeps it within 1e-5
 constexpr float kMaxPitchRad = 1.55f;     // just short of straight up or down, where the game's yaw is undefined
 constexpr std::uint32_t kWindowFrames = 300;
@@ -84,10 +86,8 @@ void judgeSwap(SwapState &state, const Observed &seen) {
     }
     state.swappedSinceBlock = false;
     state.judged++;
-    const bool current =
-        shows(seen, state.current) && std::fabs(seen.fovYDeg - state.current.writtenFov) <= kFovMatchDeg;
-    const bool previous =
-        shows(seen, state.previous) && std::fabs(seen.fovYDeg - state.previous.writtenFov) <= kFovMatchDeg;
+    const bool current = shows(seen, state.current) && seen.fovYDeg >= state.current.writtenFov - kFovSlackDeg;
+    const bool previous = shows(seen, state.previous) && seen.fovYDeg >= state.previous.writtenFov - kFovSlackDeg;
     state.effective += (current || previous) ? 1U : 0U;
     if (!current && !previous && state.mismatchLogs < kMaxMismatchLogs) {
         state.mismatchLogs++;
