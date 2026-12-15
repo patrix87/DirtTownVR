@@ -12,6 +12,8 @@ static void xrFrameEnd(int renderedEye) {
 
     vrxr::Overlay ov;
     ov.exactFov = g_matchFov;
+    ov.downscale = g_downscale;
+    ov.scalePct = g_scaleApplied;
     if ((g_fovDebug != 0) && g_vrsBuilt) {
         const int N = 256;
         for (int e = 0; e < 2; e++) {

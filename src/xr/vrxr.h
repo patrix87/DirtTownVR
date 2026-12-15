@@ -38,6 +38,8 @@ struct Quad {
 
 // UI panel + mouse cursor drawn as separate compositor layers on top of the stereo scene.
 //  uiRes: ID3D12Resource* (shader-resource state) holding the UI with premultiplied alpha, or nullptr for no UI.
+constexpr int kFullRenderScalePct = 100;  // render scale 100 %: the eye images at the true size
+
 struct Overlay {
     void *uiRes = nullptr;
     uint32_t uiW = 0, uiH = 0;
@@ -45,6 +47,8 @@ struct Overlay {
     Quad ui{};
     bool cursor = false;
     Quad cur{};
+    bool downscale = false;  // shrink eye images rendered above 100 % render scale with the mod's filter (OpenXR)
+    int scalePct = kFullRenderScalePct;  // the render scale the eye images were made with
     bool exactFov = false;  // submit each eye with the FOV the runtime reported (asymmetric), not the symmetric frustum
     int eye2 = -1;          // optional second eye image submitted in the same call (both eyes rendered this frame)
     void *eye2Res = nullptr;

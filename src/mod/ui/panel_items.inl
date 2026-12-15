@@ -317,6 +317,13 @@ static void panelItem(int i, char *name, size_t ns, char *val, size_t vs) {
             }
             break;
         }
+        case kItemDownscale:
+            static_cast<void>(snprintf(name, ns, "Downscale above 100 %% render scale  [5]"));
+            static_cast<void>(snprintf(
+                val, vs, "%s",
+                g_downscale ? (g_scaleApplied > vrxr::kFullRenderScalePct ? "Mod (sharp)" : "Mod (not needed now)")
+                            : "Headset runtime"));
+            break;
         case 62:
             snprintf(name, ns, "Match headset projection  [5]");
             snprintf(val, vs, "%s", g_matchFov ? "On" : "Off (symmetric)");

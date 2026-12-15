@@ -113,6 +113,7 @@ add_library(dtvr_xr STATIC
     "${SRC}/xr/openxr/openxr_session.cpp"
     "${SRC}/xr/openxr/openxr_swapchain.cpp"
     "${SRC}/xr/openxr/openxr_end_frame.cpp"
+    "${SRC}/xr/openxr/openxr_downscale.cpp"
     "${SRC}/xr/openxr/openxr_cursor.cpp"
     "${SRC}/xr/openxr/openxr_gaze.cpp"
     "${SRC}/xr/openvr/openvr_session.cpp"

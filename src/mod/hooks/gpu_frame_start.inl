@@ -27,7 +27,6 @@ static void noteSwap(SDL_GPUCommandBuffer *cmd, SDL_Window *window, SDL_GPUTextu
 
 // Render scale: tell the game the swapchain is smaller or larger than it is.
 static void scaleSwapReport(SDL_GPUTexture *const *texture, Uint32 *width, Uint32 *height) {
-    constexpr int kFullScalePct = 100;  // render scale 100 %: the true size
     if (!(texture && *texture)) {
         return;
     }
@@ -37,7 +36,7 @@ static void scaleSwapReport(SDL_GPUTexture *const *texture, Uint32 *width, Uint3
     if (height) {
         g_realSwapH = *height;
     }
-    if (g_scaleApplied != kFullScalePct) {
+    if (g_scaleApplied != vrxr::kFullRenderScalePct) {
         if (width) {
             *width = scaledDim(*width);
         }

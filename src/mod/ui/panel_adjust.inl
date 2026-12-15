@@ -263,6 +263,9 @@ static void panelAdjust(int i, int d) {
         case 62:
             g_matchFov = !g_matchFov;
             break;
+        case kItemDownscale:
+            g_downscale = !g_downscale;
+            break;
         case 70:
             g_vigMode = (g_vigMode + 3 + d) % 3;
             break;
@@ -441,6 +444,8 @@ static void panelAction(int i) {
         g_fovDebug = 1 - g_fovDebug;
     } else if (i == 62) {
         g_matchFov = !g_matchFov;
+    } else if (i == kItemDownscale) {
+        g_downscale = !g_downscale;
     } else if (i == 26) {
         g_loadScr = !g_loadScr;
         vrxr::setLoadingEnabled(g_loadScr || g_flat);

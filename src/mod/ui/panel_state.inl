@@ -138,10 +138,12 @@ static const int TAB_MAX = 24;        // v0.9.98: rows per tab (tabs with more r
 static int g_panelScroll[NTAB] = {};  // first row shown, per tab
 static int g_panelVis = 99;           // rows that fit on the current tab (set when the panel is drawn)
 static int g_panelSelShown = -1,
-           g_panelTabShown = -1;  // selection at the last draw: the list follows the selection only when it moves
+           g_panelTabShown = -1;     // selection at the last draw: the list follows the selection only when it moves
+constexpr int kItemDownscale = 154;  // View tab: downscale above 100 % render scale
 static const int TAB_ITEMS[NTAB][TAB_MAX] = {
-    {1, 101, 2, 4, 13, 9, 26, 40, 62, 106,
-     -1},  // pitch offset, eye height, world scale, both eyes, mirror, loading screen, render scale, headset projection
+    {1, 101, 2, 4, 13, 9, 26, 40, kItemDownscale, 62, 106,
+     -1},  // pitch offset, eye height, world scale, both eyes, mirror,
+           // loading screen, render scale, downscale, headset projection
     {3, 14, 15, 16, 41, 80, 64, 103, -1, -1,
      -1},  // first person toggle/eye height/forward/pitch, cockpit position lock, cab rotation lock, cockpit mouse
            // lock, face cab forward on entering

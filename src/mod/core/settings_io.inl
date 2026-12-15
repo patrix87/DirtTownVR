@@ -188,6 +188,7 @@ static void saveSettings() {
         iniPutI("render_scale_pct", g_renderScale);
     }
     iniPutI("match_headset_fov", g_matchFov ? 1 : 0);
+    iniPutI("aa_downscale", g_downscale ? 1 : 0);
     iniPutI("fov_mode", g_fovMode);
     iniPutI("fov_inner_pct", g_fovInner);
     iniPutI("fov_outer_pct", g_fovOuter);
@@ -444,6 +445,7 @@ static void loadSettings() {
     g_renderScale = (g_renderScale / 5) * 5;
     g_scaleApplied = g_renderScale;
     g_matchFov = iniF("match_headset_fov", 0.0f) > 0.5f;
+    g_downscale = iniF("aa_downscale", 1.0f) > 0.5f;
     g_fovMode = static_cast<int>(clampf(iniF("fov_mode", 0.0f), 0.0f, 2.0f));
     g_fovInner = static_cast<int>(clampf(iniF("fov_inner_pct", 40.0f), 10.0f, 95.0f));
     g_fovOuter = static_cast<int>(clampf(iniF("fov_outer_pct", 75.0f), static_cast<float>(g_fovInner) + 5.0f, 150.0f));

@@ -62,8 +62,10 @@ void endFrame(int renderedEye, void *eyeResource, uint32_t w, uint32_t h, int dx
         if (!(g_shouldRender && g_viewsValid && (e == 0 || e == 1) && res)) {
             return;
         }
-        if (ensureSwapchain(g_swap[e], e ? "eye 1" : "eye 0", w, h, dxgiFormat, false) &&
-            copyToSwap(g_swap[e], static_cast<ID3D12Resource *>(res))) {
+        auto *const src = static_cast<ID3D12Resource *>(res);
+        const bool shrunk = ov.downscale && downscaleEye(g_swap[e], e, src, dxgiFormat, w, h, ov.scalePct);
+        if (shrunk || (ensureSwapchain(g_swap[e], e ? "eye 1" : "eye 0", w, h, dxgiFormat, false) &&
+                       copyToSwap(g_swap[e], src))) {
             Swap &s = g_swap[e];
             s.pose.orientation = {g_eye[e].q[0], g_eye[e].q[1], g_eye[e].q[2], g_eye[e].q[3]};
             s.pose.position = {g_eye[e].p[0], g_eye[e].p[1], g_eye[e].p[2]};

@@ -69,6 +69,9 @@ The headset therefore paces the game. `xrWaitFrame` blocks inside the game's sub
   it (`ev` scaled by world scale).
 - Rendering uses a symmetric frustum per eye (`tanH` / `tanV`, the larger tangent of each side). With "Match headset
   projection" on (`match_headset_fov`), it uses the runtime's asymmetric tangents instead (`frustumParams`).
+- Above 100 % render scale, OpenXR gets each eye image shrunk to the 100 % size by the mod (`downscaleEye`, setting
+  `aa_downscale`): a Mitchell filter in linear light, sharper than the runtime's own sampling. If the passes cannot
+  start, the image is copied as it is.
 - The game culls with its own camera. With direct control (`src/gamecam`) the game's renderer gets a copy of it that
   points where the headset looks, with a wide enough FOV. Without it (the camera was not found), the *head-coupled
   camera* (`coupleStep`) feeds small mouse movements into the game
@@ -141,6 +144,7 @@ stays `static` in that file.
 | `openxr/openxr_session.cpp` | `init()` for both backends, OpenXR instance and session, event polling, `beginFrame()` |
 | `openxr/openxr_swapchain.cpp` | swapchains, the D3D12 copy command list, image uploads, quad layer setup |
 | `openxr/openxr_end_frame.cpp` | `endFrame()`: eye images and the overlay layers (UI, panel, HUD, music, foveation debug, vignette) |
+| `openxr/openxr_downscale.cpp` | eye images above 100 % render scale shrunk to the 100 % size (Mitchell filter, two compute passes) |
 | `openxr/openxr_cursor.cpp` | the mouse cursor image |
 | `openxr/openxr_gaze.cpp` | eye gaze (`XR_EXT_eye_gaze_interaction`) |
 | `openvr/openvr_session.cpp` | OpenVR state, start-up, per-frame pose wait |

@@ -115,11 +115,19 @@ bool ensureSwapchain(Swap &s, const char *name, uint32_t w, uint32_t h, int dxgi
 D3D12_RESOURCE_BARRIER transition(ID3D12Resource *r, D3D12_RESOURCE_STATES a, D3D12_RESOURCE_STATES b);
 int beginList();
 void endList(int a);
+bool acquire(Swap &swap, ID3D12Resource **dst);  // the swapchain's next image, ready to write
+bool release(Swap const &swap);
 bool copyToSwap(Swap &s, ID3D12Resource *src);
 bool uploadImage(Swap &s, ID3D12Resource *&up, UINT64 &upSize, UINT64 &upFence, const uint8_t *pix, uint32_t pw,
                  uint32_t ph);
 void fillQuad(XrCompositionLayerQuad &l, const Swap &s, const Quad &q, XrCompositionLayerFlags flags,
               XrSpace sp = XR_NULL_HANDLE);
+
+// openxr/openxr_downscale.cpp
+// Shrinks an eye image rendered above 100 % render scale into the eye's swapchain at the 100 % size. False when it
+// does not apply or fails: the caller then copies the image as it is.
+bool downscaleEye(Swap &swap, int eye, ID3D12Resource *src, int dxgiFormat, uint32_t width, uint32_t height,
+                  int scalePct);
 
 // openxr/openxr_cursor.cpp
 extern uint8_t g_curPix[64 * 64 * 4];

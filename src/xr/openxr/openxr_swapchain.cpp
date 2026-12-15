@@ -109,7 +109,7 @@ void endList(int a) {
     g_allocFence[a] = g_fenceValue;
 }
 
-static bool acquire(Swap &s, ID3D12Resource **dst) {
+bool acquire(Swap &s, ID3D12Resource **dst) {
     XrSwapchainImageAcquireInfo const ai{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
     uint32_t idx = 0;
     const double t0 = qms();
@@ -129,7 +129,7 @@ static bool acquire(Swap &s, ID3D12Resource **dst) {
     return true;
 }
 
-static bool release(Swap const &s) {
+bool release(Swap const &s) {
     XrSwapchainImageReleaseInfo const ri{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
     const double t0 = qms();
     const XrResult rr = xrReleaseSwapchainImage(s.sc, &ri);

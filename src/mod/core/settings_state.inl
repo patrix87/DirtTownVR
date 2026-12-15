@@ -29,6 +29,8 @@ static bool g_panelOpen = false;
 // v0.8.14/15 settings
 static float g_holdS = 2.0f;  // hold time for the gamepad gestures (menu / recenter)
 // ---- fixed foveated rendering (variable rate shading) ----
+static bool g_downscale = true;  // the mod shrinks eye images rendered above 100 % render scale (ini aa_downscale);
+                                 // off: the headset runtime does
 static bool g_matchFov =
     false;  // render each eye with the headset's own asymmetric frustum and submit exactly that FOV
 static bool g_dumpReq = false,
@@ -68,9 +70,9 @@ static void frustumParams(int eye, float &a, float &c, float &sx, float &sy) {
     projectionParams(EyeFrustum{xe.tanH, xe.tanV, xe.tL, xe.tR, xe.tU, xe.tD}, g_matchFov, a, c, sx, sy);
 }
 
-static int g_renderScale = 100;                  // saved render scale (percent)
-static int g_scaleApplied = 100;                 // render scale in effect: the size reported to the game
-static Uint32 g_realSwapW = 0, g_realSwapH = 0;  // the real swapchain size
+static int g_renderScale = 100;                         // saved render scale (percent)
+static int g_scaleApplied = vrxr::kFullRenderScalePct;  // render scale in effect: the size reported to the game
+static Uint32 g_realSwapW = 0, g_realSwapH = 0;         // the real swapchain size
 static int g_scaleMiss = 0;
 // Comfort: dynamic resolution and vignette
 static bool g_dynOn =
@@ -124,7 +126,7 @@ static float g_fpLast240[3] = {
     0, 0, 0};  // translation of the last per-draw block (the skinned draw's block precedes its bone palette)
 static const float g_cplDead =
     0.0f;  // head-coupling dead zone (degrees): fixed at 0, the game camera follows the head from the first degree
-static unsigned g_fpCandFrame = ~0u, g_fpLost = 0;
+static unsigned g_fpLost = 0;
 static bool g_fpCandOk = false;
 static float g_fpCandScore = 1e9f, g_fpCand[3] = {0, 0, 0}, g_fpCandAlong = 0, g_fpCandLat = 0;
 static unsigned g_fpCandN = 0;
@@ -270,8 +272,7 @@ static bool g_cplNew = false, g_cplHavePrev = false;
 static int g_cplCal = -1;  // calibration frame counter (-1 = not calibrating)
 static double g_cplSumObs[2], g_cplSumPx[2];
 static float g_cplRealPx[2] = {0, 0};  // real mouse pixels seen since the last controller step
-static unsigned g_cplWin = 0;
-static bool g_autoRecenter = true;  // countdown + recenter when the headset first tracks
+static bool g_autoRecenter = true;     // countdown + recenter when the headset first tracks
 static float g_arSecs = 5.0f;
 static unsigned long long g_arStartMs = 0;
 static bool g_arDone = false;

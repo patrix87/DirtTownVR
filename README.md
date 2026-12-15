@@ -116,6 +116,9 @@ missing. Press INSTALL AND UPDATE in the launcher again.
   frustum and submits exactly that field of view, instead of a symmetric one. Try it if the picture looks doubled (as if
   the IPD were too large) when the SteamVR dashboard is closed but fine when it is open.
 - **Render scale** (50-150 %, step 5): the game's resolution as seen by the mod. Press 5 on the row to apply.
+- **Downscale above 100 % render scale** (View tab, default Mod): with render scale above 100 %, the mod shrinks the eye
+  images to the 100 % size with a sharp Mitchell filter in linear light, instead of the headset runtime's simple filter.
+  Cleaner supersampling for the same render cost. OpenXR only.
 - **Mirror** on the desktop window: off, current eye, or side by side. Loading screen in the headset while the game
   loads.
 - Auto-recenter countdown at the start (can be switched off).
@@ -312,6 +315,7 @@ Some useful keys:
 | `couple_head` | 1 | head-coupled camera |
 | `render_scale_pct` | 100 | render scale |
 | `match_headset_fov` | 0 | 1 = render with the headset's own projection |
+| `aa_downscale` | 1 | 1 = the mod downscales eye images rendered above 100 %, 0 = the headset runtime does |
 | `backend_openvr` | 0 | 1 = use OpenVR instead of OpenXR (experimental; no eye tracking; the comfort vignette is one overlay for both eyes; needs `openvr_api.dll`) |
 | `fov_mode` | 0 | foveation: 0 off, 1 fixed, 2 tracked (eyes) |
 | `fov_inner_pct` / `fov_outer_pct` | 40 / 75 | sharp zone and blend zone size |
