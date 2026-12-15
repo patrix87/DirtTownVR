@@ -90,8 +90,13 @@ void paint(HDC hdc) {
         g.DrawPath(&sp, &p);
         text(g, st, g_fam, 13.0f, FontStyleBold, col, -34, -9, 68, StringAlignmentCenter);
         g.Restore(gs);
-        text(g, c.label, g_fam, 15.0f, FontStyleBold, cInk, 140, y + 1, 300);
-        if (c.label == L"STEAMVR IS THE OPENXR RUNTIME") {
+        constexpr float kLabelX = 140.0f;
+        constexpr float kLabelW = 300.0f;
+        constexpr float kForceRoom = 52.0f + 132.0f;  // the right margin, the FORCE button and a gap
+        const bool runtimeLine = c.label.rfind(L"OPENXR RUNTIME", 0) == 0;  // carries the FORCE button
+        text(g, c.label, g_fam, 15.0f, FontStyleBold, cInk, kLabelX, y + 1,
+             runtimeLine ? W - kLabelX - kForceRoom : kLabelW);
+        if (runtimeLine) {
             stampButton(g, B_XRFORCE, g_forceXr ? L"FORCE: ON" : L"FORCE: OFF", W - 52 - 124, y - 1, 124, 24, false);
         }
         if (!c.hint.empty()) {

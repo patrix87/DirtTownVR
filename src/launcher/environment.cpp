@@ -249,27 +249,27 @@ void refresh() {
             g_steamXr = l + L"steamapps\\common\\SteamVR\\steamxr_win64.json";
         }
     }
-    g_checks.push_back({L"STEAMVR INSTALLED", vrInstalled ? L"" : L"Install SteamVR from Steam (Library > Tools).",
-                        vrInstalled ? 0 : 2});
-
-    std::wstring rt;
-    bool xrOk = false;
-    if (regString(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Khronos\\OpenXR\\1", L"ActiveRuntime", KEY_WOW64_64KEY, rt)) {
-        const std::wstring l = lower(rt);
-        xrOk = l.find(L"steamvr") != std::wstring::npos || l.find(L"steamxr") != std::wstring::npos;
+    const dtvr::XrRuntimeChoice runtime = xrRuntimeInUse();
+    for (dtvr::RuntimeCheck &line : dtvr::runtimeChecks(runtime, g_useOvr, vrInstalled, xrRuntimeRunning(runtime))) {
+        g_checks.push_back({std::move(line.label), std::move(line.hint), line.state});
     }
-    if (xrOk) {
-        g_checks.push_back({L"STEAMVR IS THE OPENXR RUNTIME", L"", 0});
-    } else if (g_forceXr && !g_steamXr.empty()) {
-        g_checks.push_back({L"STEAMVR IS THE OPENXR RUNTIME",
-                            L"Another runtime is the default: the game is started with SteamVR's (FORCE is on).", 0});
-    } else {
-        g_checks.push_back({L"STEAMVR IS THE OPENXR RUNTIME",
-                            L"Turn FORCE on, or in SteamVR: Settings > OpenXR > Set SteamVR as OpenXR runtime.", 1});
-    }
-
-    const bool run = processRunning(L"vrserver.exe") || processRunning(L"vrmonitor.exe");
-    g_checks.push_back(
-        {L"STEAMVR RUNNING", run ? L"" : L"Start SteamVR and put the headset on before you launch.", run ? 0 : 1});
 #endif
+}
+
+dtvr::XrRuntimeChoice xrRuntimeInUse() {
+    std::wstring active;
+    if (!regString(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Khronos\\OpenXR\\1", L"ActiveRuntime", KEY_WOW64_64KEY, active)) {
+        active.clear();
+    }
+    return dtvr::chooseXrRuntime(g_useOvr, g_forceXr && !g_steamXr.empty(), active);
+}
+
+bool xrRuntimeRunning(const dtvr::XrRuntimeChoice &choice) {
+    if (!dtvr::canCheckRunning(choice)) {
+        return true;
+    }
+    if (choice.steamVr || choice.name.empty()) {
+        return processRunning(L"vrserver.exe") || processRunning(L"vrmonitor.exe");
+    }
+    return processRunning(choice.process);
 }

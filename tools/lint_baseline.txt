@@ -17,7 +17,7 @@
 3 cert-err33-c src/launcher/environment.cpp
 1 readability-function-cognitive-complexity src/launcher/environment.cpp
 1 readability-function-size src/launcher/environment.cpp
-28 readability-identifier-length src/launcher/environment.cpp
+26 readability-identifier-length src/launcher/environment.cpp
 5 readability-magic-numbers src/launcher/environment.cpp
 2 cert-err33-c src/launcher/extras.cpp
 2 cppcoreguidelines-pro-type-cstyle-cast src/launcher/extras.cpp
@@ -57,7 +57,7 @@
 1 readability-function-cognitive-complexity src/launcher/paint.cpp
 1 readability-function-size src/launcher/paint.cpp
 27 readability-identifier-length src/launcher/paint.cpp
-270 readability-magic-numbers src/launcher/paint.cpp
+268 readability-magic-numbers src/launcher/paint.cpp
 29 cppcoreguidelines-avoid-non-const-global-variables src/launcher/state.cpp
 1 readability-identifier-length src/launcher/state.cpp
 4 readability-magic-numbers src/launcher/state.cpp

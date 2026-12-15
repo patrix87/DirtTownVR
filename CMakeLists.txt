@@ -207,6 +207,7 @@ set(LAUNCHER_SOURCES  # launcher.rc: the exe / window icon (launcher.ico)
     "${SRC}/launcher/launcher.rc"
     "${SRC}/launcher/launcher_internal.h"
     "${SRC}/launcher/steam_paths.h"
+    "${SRC}/launcher/xr_runtime.h"
     "${SRC}/launcher/main.cpp"
     "${SRC}/launcher/state.cpp"
     "${SRC}/launcher/helpers.cpp"

@@ -18,6 +18,7 @@
 #include <vector>
 #include "../common/keys.h"
 #include "steam_paths.h"
+#include "xr_runtime.h"
 using dtvr::textToVk;
 using dtvr::vkToText;
 
@@ -162,6 +163,10 @@ std::wstring findGame();
 bool processRunning(const wchar_t *exe);
 bool hasModFiles(const std::wstring &d);
 void refresh();
+// The OpenXR runtime the game will use (vrprobe.ini, FORCE and the system default), and whether it is running
+// (true when that cannot be checked).
+dtvr::XrRuntimeChoice xrRuntimeInUse();
+bool xrRuntimeRunning(const dtvr::XrRuntimeChoice &choice);
 
 // install.cpp
 void setStatus(const std::wstring &s, bool red = false);

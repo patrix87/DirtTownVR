@@ -29,9 +29,13 @@ void doLaunch() {
     SetEnvironmentVariableW(L"DTVR_FLAT", L"1");  // the mod starts without VR
     SetEnvironmentVariableW(L"XR_RUNTIME_JSON", nullptr);
 #else
-    if (!(processRunning(L"vrserver.exe") || processRunning(L"vrmonitor.exe"))) {
-        if (MessageBoxW(g_hwnd, L"SteamVR is not running. The game would start flat on the monitor.\n\nLaunch anyway?",
-                        L"Dirt Town VR", MB_YESNO | MB_ICONQUESTION) != IDYES) {
+    const dtvr::XrRuntimeChoice runtime = xrRuntimeInUse();
+    if (!xrRuntimeRunning(runtime)) {  // warn only about the runtime the game will use
+        const std::wstring missing = runtime.name.empty() ? std::wstring(L"SteamVR") : runtime.name;
+        if (MessageBoxW(
+                g_hwnd,
+                (missing + L" is not running. The game would start flat on the monitor.\n\nLaunch anyway?").c_str(),
+                L"Dirt Town VR", MB_YESNO | MB_ICONQUESTION) != IDYES) {
             return;
         }
     }
@@ -61,9 +65,10 @@ void doLaunch() {
         setStatus(L"Game started (flat, SimHub and force feedback). Settings here apply while it runs. Log: " +
                   g_modDir + L"vrprobe.log");
 #else
-        setStatus(L"Game started" +
-                  std::wstring(g_forceXr && !g_steamXr.empty() ? L" with SteamVR as the OpenXR runtime" : L"") +
-                  L". Log: " + g_modDir + L"vrprobe.log");
+        const std::wstring how = g_useOvr               ? std::wstring(L" with SteamVR (OpenVR)")
+                                 : runtime.name.empty() ? std::wstring()
+                                                        : L" with " + runtime.name + L" as the OpenXR runtime";
+        setStatus(L"Game started" + how + L". Log: " + g_modDir + L"vrprobe.log");
 #endif
     } else {
         setStatus(L"Could not start dirttown.exe (error " + std::to_wstring(GetLastError()) + L").", true);

@@ -59,8 +59,10 @@ A small program in the look of the game's menus:
   `DirtTownVR.ini`).
 - **Install mod files:** copies `vrprobe.dll`, `SDL3_real.dll` and the `simhub` folder into the game folder (an existing
   `vrprobe.ini` is never overwritten). Close the game first.
-- **Checklist:** game found, mod files installed (and up to date), SteamVR installed, SteamVR set as the OpenXR runtime,
-  SteamVR running. Each problem has its fix written next to it.
+- **Checklist:** game found, mod files installed (and up to date), SteamVR installed, the OpenXR runtime the game will
+  use, and that runtime running. With FORCE off and another runtime as the system default (Virtual Desktop, Meta Quest
+  Link, ...), it checks that runtime instead of SteamVR, and LAUNCH only warns about the runtime actually used. Each
+  problem has its fix written next to it.
 - **Keybinds:** click a key (recenter, VR menu, first person, mouse block, screenshot), press the new key. They are
   saved straight into `vrprobe.ini`; RESET KEYS restores the defaults. Do this while the game is closed. Controller,
   joystick and wheel buttons are set in the VR menu (Buttons tab).

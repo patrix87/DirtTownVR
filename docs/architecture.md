@@ -254,6 +254,7 @@ Shared state and helpers are declared in `launcher_internal.h`; the flat-edition
 | `flat_options.cpp` | flat edition only: the SimHub, force feedback and effects tabs |
 | `news.cpp` | the update log window (`CHANGELOG.md`) |
 | `steam_paths.h` | library folders from `libraryfolders.vdf` (unit tested) |
+| `xr_runtime.h` | the OpenXR runtime the game will use and its checklist lines (unit tested) |
 
 ## Settings
 
@@ -301,6 +302,7 @@ Code without game, headset or Windows-window state lives in headers that the uni
 | `src/mod/simhub_packet.h` | the SimHub UDP packet layout |
 | `src/music/frames.h` | MP3 / ADTS frame parsing for internet radio |
 | `src/launcher/steam_paths.h` | Steam library folders from `libraryfolders.vdf` |
+| `src/launcher/xr_runtime.h` | the OpenXR runtime the game will use, and the launcher's checklist lines for it |
 
 ## Tests
 
